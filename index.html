@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Undercover</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#f7ecd8">
+<meta name="theme-color" content="#150b28">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Undercover">
@@ -15,65 +15,63 @@
 <style>
 @font-face{font-family:'Shippori Mincho';font-weight:600;src:url(police-600.woff2) format('woff2');font-display:swap}
 @font-face{font-family:'Shippori Mincho';font-weight:800;src:url(police-800.woff2) format('woff2');font-display:swap}
-:root{color-scheme:light;--red:#c23325;--navy:#1f3f66;--cream:#f7ecd8;--ink:#1d1b1f;--paper:#fffaf0;--soft:#4e463f}
+:root{color-scheme:dark;--bg:#150b28;--panel:#2a1750;--line:#4c3182;--light:#f3ebff;--mauve:#cdb4f2;--accent:#8b4fe0;--glow:#c79bff}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--navy);color:var(--ink);font:600 17px/1.4 'Shippori Mincho',Georgia,serif;-webkit-tap-highlight-color:transparent}
-#app{max-width:480px;min-height:100%;margin:auto;display:flex;flex-direction:column;background:var(--cream);overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--light);font:600 17px/1.4 'Shippori Mincho',Georgia,serif;-webkit-tap-highlight-color:transparent}
+#app{max-width:480px;min-height:100%;margin:auto;display:flex;flex-direction:column;overflow-x:clip;position:relative;background:radial-gradient(circle at 88% 20px,#b78cf5 0 44px,#5b35a055 46px,transparent 130px),linear-gradient(#35195f,var(--bg) 420px)}
+#app:has(.scene){background:var(--bg)}#app:has(.full){background:linear-gradient(#35195f,var(--bg) 420px)}
 h1,p,ol{margin:0;padding:0}
 h1{font-size:34px;line-height:1.15;font-weight:800;outline:0;overflow-wrap:anywhere}
 h1.big{font-size:clamp(40px,14vw,58px)}
-header{padding:28px 28px 0;position:relative}
-header.mid{text-align:center}
+header{padding:28px 28px 0;position:relative;z-index:1}
+header:not(.mid):not(.row):not(.full){padding-right:92px}
+header.mid{text-align:center}header.full{padding-right:28px}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.row b{flex:none}
-.soft{color:var(--soft)}
-main{flex:1;padding:18px 28px 20px;position:relative}
-.scene{flex:1 1 200px;min-height:170px;position:relative;margin-bottom:-36px}
-.scene{-webkit-mask-image:linear-gradient(transparent,#000 34px);mask-image:linear-gradient(transparent,#000 34px)}
-.scene svg{position:absolute;inset:0;width:100%;height:100%}
-.sprig{position:absolute;right:0;top:0;width:86px;height:80px}
-.sea{display:block;width:100%;height:108px;flex:none;position:relative}
-.sea.low{height:72px}
-footer{background:var(--navy);color:#fff;padding:14px 28px 24px;display:flex;flex-direction:column;gap:12px;text-align:center;position:relative}
-.stick{position:sticky;bottom:0;z-index:2}
-.up{margin-top:-62px}
-button{font:800 20px/1.2 'Shippori Mincho',Georgia,serif;min-height:58px;padding:8px 16px;border:0;border-radius:4px;background:var(--red);color:#fff;cursor:pointer;touch-action:manipulation}
-button.alt{background:var(--paper);color:var(--ink)}
-button.line{background:none;color:var(--navy);border:2px dashed var(--navy);min-height:52px;width:100%;font-size:18px}
+.soft{color:var(--mauve)}
+main{flex:1;padding:18px 28px 24px;position:relative}
+.scene{flex:1 1 240px;min-height:190px;position:relative;margin-top:-6px}
+.scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 24%}
+.scene::after{content:"";position:absolute;inset:0 0 -1px;background:linear-gradient(var(--bg),transparent 52px,transparent calc(100% - 130px),var(--bg))}
+footer{padding:14px 28px 24px;display:flex;flex-direction:column;gap:12px;text-align:center;position:relative}
+.stick{position:sticky;bottom:0;z-index:2;background:var(--bg);box-shadow:0 -18px 22px -6px var(--bg)}
+.up{margin-top:-58px}
+button{font:800 20px/1.2 'Shippori Mincho',Georgia,serif;min-height:58px;padding:8px 18px;border:0;border-radius:29px;background:var(--accent);color:#fff;cursor:pointer;touch-action:manipulation}
+button.alt{background:var(--bg);color:var(--light);box-shadow:inset 0 0 0 2px var(--mauve)}
+button.line{background:none;color:var(--mauve);border:2px dashed var(--glow);min-height:52px;width:100%;font-size:18px}
 button.txt{background:none;color:inherit;min-height:44px;font-size:17px;text-decoration:underline;text-underline-offset:4px}
 button:disabled{opacity:.4;cursor:default}
-button:focus-visible,input:focus-visible{outline:3px solid #e2a32e;outline-offset:2px}
-.card{background:var(--paper);color:var(--ink);border-radius:4px;box-shadow:inset 0 0 0 6px var(--paper),inset 0 0 0 8px #d8402f;padding:26px 22px;min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd58a;outline-offset:2px}
+.av{border-radius:50%;object-fit:cover;flex:none;display:block;box-shadow:0 0 0 2px var(--glow)}
+.card{background:#22123f;border-radius:22px;box-shadow:inset 0 0 0 2px var(--glow);padding:24px 22px;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
 .word{font-weight:800;line-height:1.1;overflow-wrap:anywhere}
-.p{display:flex;align-items:center;gap:10px;background:var(--paper);border-radius:4px;padding:4px 4px 4px 10px;margin-bottom:8px}
-.p svg,li svg{flex:none}
-.p input{flex:1;border:0;background:none;height:48px;font:800 19px 'Shippori Mincho',Georgia,serif;color:var(--ink);border-radius:4px}
-input::placeholder{color:#756a5f;opacity:1}
-.p button{min-height:48px;width:48px;padding:0;background:none;color:var(--soft);font-size:24px}
+.p{display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:28px;padding:4px 4px 4px 8px;margin-bottom:8px}
+.p input{flex:1;border:0;background:none;height:48px;font:800 19px 'Shippori Mincho',Georgia,serif;color:var(--light);border-radius:12px}
+input::placeholder{color:#b9a0de;opacity:1}
+.p button{min-height:48px;width:48px;padding:0;background:none;color:var(--mauve);font-size:24px}
 .step{display:flex;align-items:center;gap:8px;margin-top:16px}
-.step div{flex:1;font-size:19px;font-weight:800;line-height:1.25}.step small{display:block;font-size:15px;font-weight:600;color:var(--soft)}
+.step div{flex:1;font-size:19px;font-weight:800;line-height:1.25}.step small{display:block;font-size:15px;font-weight:600;color:var(--mauve)}
 .step output{width:30px;text-align:center;font-size:22px;font-weight:800}
-.step button{min-height:46px;width:46px;padding:0;background:var(--paper);color:var(--navy);border:2px solid var(--navy);font-size:22px}
-.err{color:#a3231a;font-weight:800;margin-top:12px}
-li{list-style:none;display:flex;align-items:center;gap:14px;background:var(--paper);border-radius:4px;padding:9px 16px;margin-bottom:8px;font-size:20px;font-weight:800}
+.step button{min-height:46px;width:46px;padding:0;border-radius:50%;background:var(--panel);color:var(--light);box-shadow:inset 0 0 0 2px var(--glow);font-size:22px}
+.err{color:#ffb3c7;font-weight:800;margin-top:12px}
+li{list-style:none;display:flex;align-items:center;gap:14px;background:var(--panel);border-radius:32px;padding:9px 20px 9px 11px;margin-bottom:8px;font-size:20px;font-weight:800}
 li span{flex:1;overflow-wrap:anywhere}li small{font-size:16px}
-li.first{background:var(--navy);color:#fff}
+li.first{background:var(--mauve);color:#1d0f38}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .grid.many{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.grid button{background:var(--paper);color:var(--ink);border:4px solid var(--paper);padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:19px;overflow-wrap:anywhere}
+.grid button{background:var(--panel);color:var(--light);border:4px solid transparent;border-radius:22px;padding:12px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:19px;overflow-wrap:anywhere}
 .grid.many button{font-size:16px}
-.grid button[aria-pressed=true]{border-color:var(--red)}
-.field{display:block;width:100%;height:62px;margin:8px 0 12px;padding:0 16px;border:2px solid var(--navy);border-radius:4px;background:var(--paper);color:var(--ink);font:800 22px 'Shippori Mincho',Georgia,serif}
-h2{margin:18px 0 0;font-size:20px;font-weight:800;color:var(--red);line-height:1.3}h2:first-child{margin-top:0}
+.grid button[aria-pressed=true]{border-color:var(--glow);background:#4a2694}
+.field{display:block;width:100%;height:62px;margin:8px 0 12px;padding:0 18px;border:2px solid var(--glow);border-radius:20px;background:#22123f;color:var(--light);font:800 22px 'Shippori Mincho',Georgia,serif}
+h2{margin:18px 0 0;font-size:20px;font-weight:800;color:var(--glow);line-height:1.3}h2:first-child{margin-top:0}
 .words{display:flex;width:100%;justify-content:space-around;gap:12px}.words b{display:block;font-size:24px;line-height:1.2;font-weight:800;overflow-wrap:anywhere}
-.score{width:100%;border-top:2px solid #dccdb0;padding-top:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;text-align:left;line-height:1.25;font-weight:800}
-.score div{display:flex;justify-content:space-between;gap:8px}.score small{display:block;font-size:14px;font-weight:600;color:var(--soft)}.score b{flex:none}.score .win b{color:var(--red)}
-@media(prefers-reduced-motion:no-preference){.card{animation:in .28s ease-out}@keyframes in{from{opacity:.2;transform:translateY(10px)}}}
-@media(max-height:700px){header{padding-top:18px}.card{min-height:150px;padding:20px}footer{padding-bottom:16px}.sea{height:90px}.sea.low{height:54px}}
+.score{width:100%;border-top:2px solid var(--line);padding-top:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;text-align:left;line-height:1.25;font-weight:800}
+.score div{display:flex;justify-content:space-between;gap:8px}.score small{display:block;font-size:14px;font-weight:600;color:var(--mauve);white-space:nowrap}.score b{flex:none}.score .win b{color:#ffd58a}
 header.mid p,footer p{text-wrap:balance}
 .long{font-size:.82em}.many .long{font-size:.74em;letter-spacing:-.02em}
-@media(max-width:379px){.sprig{width:60px;height:56px}header p{font-size:16px!important}header h1:not(.big){font-size:28px!important}}
-@media(max-width:379px){li{gap:10px;padding:9px 12px}.long{font-size:.74em}.score{gap:8px 16px}}.score small{white-space:nowrap}
+@media(prefers-reduced-motion:no-preference){.card{animation:in .28s ease-out}@keyframes in{from{opacity:.2;transform:translateY(10px)}}}
+@media(max-height:700px){header{padding-top:18px}.card{min-height:150px;padding:18px}footer{padding-bottom:16px}}
+@media(max-width:379px){header p{font-size:16px!important}header h1:not(.big){font-size:28px!important}li{gap:10px}.long{font-size:.74em}.score{gap:8px 16px}}
 #app{padding-top:env(safe-area-inset-top)}footer{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
 </style>
 </head>
@@ -227,28 +225,12 @@ Rêve|Cauchemar
 Rire|Sourire`.split('\n').map(l => l.split('|'));
 
 /* ---------- Dessins ---------- */
-const COLORS = [['#c23325','#96231b'],['#2a5385','#183453'],['#e2a32e','#b27a17'],['#3f7a5a','#2a5740'],['#de8a94','#b9626e'],['#5a4a45','#3c302c'],['#6fa8b8','#4a7f8f'],['#e07b39','#b2571d'],['#7a4b78','#553254'],['#9aa84a','#6f7b2e'],['#8c6a45','#64492c'],['#7b8794','#58636e']];
-const WHITE = ['#ffffff','#d9d3c8'];
-const mir = s => s + `<g transform="translate(390 0) scale(-1 1)">${s}</g>`;
-const sun = (x,y,r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#d8402f"/>`;
-const clouds = dy => `<path transform="translate(0 ${dy})" d="M-200 236h292a11 11 0 0 1 0 22h-30a9 9 0 0 0 0 18h-262ZM590 300h-274a10 10 0 0 0 0 20h30a8 8 0 0 1 0 16h244Z" fill="#fffaf0"/>`;
-const fuji = '<path d="M-200 450Q90 372 146 262Q172 236 195 238Q222 236 246 262Q302 372 590 450V600H-200Z" fill="#31577f"/><path d="M146 262Q172 236 195 238Q222 236 246 262L262 292L244 284L230 312L212 286L196 320L178 286L162 308L150 284L130 292Z" fill="#fff"/>';
-const flower = (x,y,r) => `<g transform="translate(${x} ${y})">${[0,72,144,216,288].map(a => `<ellipse cy="${-r*.62}" rx="${r*.42}" ry="${r*.6}" fill="#f6b9b4" transform="rotate(${a})"/>`).join('')}<circle r="${r*.24}" fill="#c8402f"/></g>`;
-const branch = dy => `<g transform="translate(0 ${dy})"><path d="M600 100L400 116Q330 122 290 158Q262 180 224 176Q262 170 284 146Q318 108 400 98L600 80ZM330 118Q318 88 286 80Q328 78 346 112Z" fill="#4b2f2a"/>${[[226,174,15],[262,160,20],[296,140,17],[286,80,18],[322,92,14],[338,122,20],[372,98,17],[250,192,12],[366,132,13],[312,164,12]].map(f => flower(...f)).join('')}</g>`;
-const daruma = (x,y,s,c,eyes='one') => {
-  let e = mir('<path d="M138 362Q146 338 186 350Q180 358 166 358Q148 356 138 362ZM144 404Q160 396 190 402Q170 414 144 404Z" fill="#1d1b1f"/>');
-  if (eyes === 'shut') e += mir('<path d="M151 378q15 12 30 0" stroke="#1d1b1f" stroke-width="4.5" fill="none" stroke-linecap="round"/>');
-  else e += mir('<circle cx="165" cy="378" r="15" fill="#fff" stroke="#1d1b1f" stroke-width="3"/>') + '<circle cx="166" cy="379" r="7" fill="#1d1b1f"/>' + (eyes === 'two' ? '<circle cx="224" cy="379" r="7" fill="#1d1b1f"/>' : '');
-  return `<g transform="translate(${x} ${y}) scale(${s}) translate(-195 -398)"><ellipse cx="195" cy="398" rx="88" ry="84" fill="${c[0]}"/><path d="M107 398a88 84 0 0 0 176 0q-10 50-88 54q-78-4-88-54Z" fill="${c[1]}"/><path d="M130 372Q132 334 195 332Q258 334 260 372Q262 418 195 424Q128 418 130 372Z" fill="#f9e3c4"/>${e}<path d="M190 384q5 9 10 0" stroke="#1d1b1f" stroke-width="3" fill="none"/><path d="M172 326q23-14 46 0" stroke="#e8b84a" stroke-width="5" fill="none"/></g>`;
-};
-const face = (p,s) => `<svg aria-hidden="true" width="${s}" height="${s}" viewBox="0 0 176 170">${daruma(88,85,1,COLORS[p.c])}</svg>`;
-const scene = (inner,top=0,bottom=480) => `<div class="scene"><svg aria-hidden="true" viewBox="0 ${top} 390 ${bottom-top}" preserveAspectRatio="xMidYMax slice">${inner}</svg></div>`;
-const sea = (cls='') => {
-  const row = (y,c,o,plain) => { let r=''; for (let x=o;x<560;x+=72) r += `<g transform="translate(${x} ${y})"><circle r="36" fill="${c}"/>${plain?'':'<circle r="27" fill="none" stroke="#f7ecd8" stroke-width="3"/><circle r="17" fill="none" stroke="#f7ecd8" stroke-width="3"/><circle r="7" fill="#f7ecd8"/>'}</g>`; return r; };
-  return `<svg aria-hidden="true" class="sea ${cls}"><rect y="72" width="100%" height="60" fill="#1f3f66"/>${row(36,'#1f3f66',0)+row(72,'#2a5385',36)+row(108,'#1f3f66',0)}</svg>`;
-};
-const sprig = '<svg aria-hidden="true" class="sprig" viewBox="205 60 185 150" preserveAspectRatio="xMaxYMin meet">' + branch(0) + '</svg>';
-const wide = sun(116,222,84) + fuji + clouds(0) + branch(38);
+/* k0 : Mr White ; k1 à k12 : les joueurs (portrait) ; a0 à a12 : les mêmes, cadrés sur le visage */
+const COLORS = [...Array(12)].map((_,i) => i+1), WHITE = 0;
+const RING = ['#a071f0','#4f7df0','#f0a13a','#f04a62','#2fc0a4','#ff7cc0','#6cc04a','#f03ca8','#74c4ff','#a79cb5','#ff8a34','#d6c2ff'];
+const face = (p,s) => `<img class="av" style="box-shadow:0 0 0 3px ${RING[p.c]}" src="a${COLORS[p.c]}.jpg" alt="" width="${s}" height="${s}">`;
+const scene = k => `<div class="scene"><img src="k${k}.jpg" alt=""></div>`;
+const preload = () => [WHITE, ...S.players.map(p => COLORS[p.c])].forEach(k => { new Image().src = `k${k}.jpg`; });
 
 /* ---------- État ---------- */
 const KEY = 'undercover-amis-v1', $ = id => document.getElementById(id), app = $('app');
@@ -278,7 +260,7 @@ const deal = () => {
   const [civ,und] = shuffle(PAIRS[k]), roles = {};
   shuffle(S.players).forEach((p,i) => roles[p.id] = i < S.u ? 'u' : i < S.u+S.w ? 'w' : 'c');
   S.g = { civ, und, roles, turn:0, alive:S.players.map(p => p.id), round:0, order:[], sel:null, out:null, win:null, gain:{}, again:null };
-  S.screen = 'pass';
+  S.screen = 'pass'; preload();
 };
 const newRound = () => {
   const g = S.g; g.round++; g.sel = null;
@@ -302,53 +284,53 @@ const matches = (guess,g) => { const a = norm(guess), b = norm(g.civ); return a 
 /* ---------- Écrans ---------- */
 const btn = (act,label,cls='',extra='') => `<button type="button" data-act="${act}" class="${cls}" ${extra}>${label}</button>`;
 const V = {
-  home: () => `<header class="mid" style="z-index:1"><h1 class="big" tabindex="-1" style="margin-top:6vh">Undercover</h1><p style="font-size:18px">Un mot secret, un intrus parmi vous</p></header>
-    ${scene(sun(195,300,100)+clouds(-50)+clouds(50)+`<g transform="translate(0 20)">${fuji}</g>`+daruma(195,410,1.15,COLORS[0]),150)}${sea()}
+  home: () => `<header class="mid"><h1 class="big" tabindex="-1" style="margin-top:6vh">Undercover</h1><p style="font-size:18px">Un mot secret, un intrus parmi vous</p></header>
+    ${scene(1)}
     <footer>${S.g && S.g.win === null ? btn('resume','Reprendre la partie') + btn('players','Nouvelle partie','alt') : btn('players','Nouvelle partie')}${btn('rules','Règles du jeu','alt')}</footer>`,
-  rules: () => `<header>${sprig}<h1 tabindex="-1">Règles du jeu</h1></header><main>
+  rules: () => `<header><h1 tabindex="-1">Règles du jeu</h1></header><main>
     <h2>Civils</h2><p>Ils ont tous le même mot. Ils gagnent en éliminant tous les intrus.</p>
     <h2>Undercover</h2><p>Son mot est proche, mais différent. Personne ne lui dit qu’il est l’intrus.</p>
     <h2>Mr White</h2><p>Il n’a aucun mot et doit bluffer. Éliminé, il gagne quand même s’il devine le mot des Civils.</p>
     <h2>À chaque tour</h2><p>Un indice chacun à l’oral, puis un vote. En cas d’égalité, on revote. Les intrus gagnent s’il ne reste qu’un seul Civil.</p>
     <h2>Points</h2><p>1 par Civil si les Civils gagnent. Sinon, 2 par Undercover et 3 par Mr White encore en jeu. Mr White gagne seul ses 3 points s’il devine le mot.</p>
-    </main>${sea('low')}<footer class="stick">${btn('home','J’ai compris')}</footer>`,
+    </main><footer class="stick">${btn('home','J’ai compris')}</footer>`,
   players: () => { const n = S.players.length, room = S.u+S.w < maxInt();
     const step = (k,l,sub) => `<div class="step"><div>${l}<small>${sub}</small></div>${btn('dec','−','',`id="dec-${k}" data-k="${k}" aria-label="Moins de ${l}" ${S[k] < 1 || S.u+S.w <= 1 ? 'disabled' : ''}`)}<output>${S[k]}</output>${btn('inc','+','',`id="inc-${k}" data-k="${k}" aria-label="Plus de ${l}" ${room ? '' : 'disabled'}`)}</div>`;
-    return `<header>${sprig}<h1 tabindex="-1">Qui joue ?</h1><p class="soft">${n} joueurs, dans l’ordre où vous êtes assis</p></header><main>
+    return `<header><h1 tabindex="-1">Qui joue ?</h1><p class="soft">${n} joueurs, dans l’ordre où vous êtes assis</p></header><main>
     ${S.players.map((p,i) => `<div class="p">${face(p,40)}<input id="n${p.id}" data-id="${p.id}" value="${esc(p.name)}" placeholder="Joueur ${i+1}" aria-label="Prénom du joueur ${i+1}" maxlength="14" autocomplete="off" enterkeyhint="next">${n > 3 ? btn('del','×','',`data-id="${p.id}" aria-label="Retirer ${esc(name(p))}"`) : ''}</div>`).join('')}
     ${n < 12 ? btn('add','Ajouter un joueur','line','id="add"') : '<p class="soft">12 joueurs, c’est le maximum.</p>'}
     ${step('u','Undercover','Un mot différent')}${step('w','Mr White','Aucun mot')}
-    <div class="step" style="border-top:2px solid #dccdb0;padding-top:12px"><div>Civils</div><output style="margin-right:54px">${n-S.u-S.w}</output></div>
-    <p id="err" class="err" role="alert"></p></main>${sea('low')}<footer class="stick">${btn('start','Commencer')}</footer>`; },
+    <div class="step" style="border-top:2px solid var(--line);padding-top:12px"><div>Civils</div><output style="margin-right:54px">${n-S.u-S.w}</output></div>
+    <p id="err" class="err" role="alert"></p></main><footer class="stick">${btn('start','Commencer')}</footer>`; },
   pass: () => { const g = S.g, p = P(g.again ?? S.players[g.turn].id);
     return `<header class="mid"><p style="font-size:20px">Passe le téléphone à</p><h1 class="big" tabindex="-1">${esc(name(p))}</h1></header>
-    ${scene(sun(195,330,130)+clouds(20)+clouds(100)+daruma(195,365,1.35,COLORS[p.c],'shut'),190,500)}${sea()}
+    ${scene(COLORS[p.c])}
     <footer><p style="font-size:18px">Les autres ne regardent pas l’écran.</p>${btn('show','Voir mon mot')}<p>${g.again ? 'Pour revoir son mot' : `Joueur ${g.turn+1} sur ${S.players.length}`}</p></footer>`; },
   word: () => { const g = S.g, p = P(g.again ?? S.players[g.turn].id), r = g.roles[p.id], w = r === 'u' ? g.und : g.civ, next = S.players[g.turn+1];
     return `<header class="row"><h1 tabindex="-1">${esc(name(p))}</h1>${g.again ? '' : `<b>Joueur ${g.turn+1} sur ${S.players.length}</b>`}</header>
-    ${scene(wide+daruma(195,398,1,COLORS[p.c]),110)}${sea()}
+    ${scene(COLORS[p.c])}
     <footer class="up"><div class="card">${r === 'w' ? '<span class="soft">Tu es</span><span class="word" style="font-size:44px">Mr White</span><span class="soft">Tu n’as pas de mot. Écoute les indices et fais semblant.</span>' : `<span class="soft" style="font-size:18px">Ton mot secret</span><span class="word" style="font-size:${w.length > 11 ? 34 : w.length > 9 ? 42 : 50}px">${w}</span>`}</div>
     ${btn('hide','C’est retenu')}<p>${g.again ? 'Ensuite, repose le téléphone au milieu' : next ? `Ensuite, passe le téléphone à ${esc(name(next))}` : 'Ensuite, pose le téléphone au milieu'}</p></footer>`; },
-  clues: () => { const g = S.g; return `<header>${sprig}<h1 tabindex="-1" style="font-size:31px">Un indice chacun</h1><p class="soft">Tour ${g.round}, à l’oral, dans cet ordre.</p></header><main>
+  clues: () => { const g = S.g; return `<header><h1 tabindex="-1" style="font-size:31px">Un indice chacun</h1><p class="soft">Tour ${g.round}, à l’oral, dans cet ordre.</p></header><main>
     <ol>${g.order.map((id,i) => `<li class="${i ? '' : 'first'}">${face(P(id),44)}${tag(P(id))}<small>${i ? i+1 : 'commence'}</small></li>`).join('')}</ol>
-    <p style="text-align:center;font-size:18px;margin-top:14px">Ne dites jamais votre mot !</p><div style="display:flex;justify-content:center;flex-wrap:wrap">${btn('forgot','Revoir mon mot','txt')}${btn('home','Pause','txt')}</div></main>${sea('low')}<footer class="stick">${btn('vote','Passer au vote')}</footer>`; },
-  forgot: () => `<header>${sprig}<h1 tabindex="-1">Qui a oublié ?</h1><p class="soft">Choisis ton prénom.</p></header><main>${grid('again')}</main>${sea('low')}<footer class="stick">${btn('clues','Retour','alt')}</footer>`,
-  vote: () => { const g = S.g; return `<header>${sprig}<h1 tabindex="-1">Qui éliminer ?</h1><p class="soft">Votez à main levée, puis touchez le joueur désigné.</p></header><main>${grid('pick')}
-    <p style="text-align:center;margin-top:14px">Égalité ? Revotez entre les ex æquo.</p></main>${sea('low')}<footer class="stick">${btn('kill',g.sel ? 'Éliminer '+esc(name(P(g.sel))) : 'Choisissez un joueur','',`id="kill" ${g.sel ? '' : 'disabled'}`)}${btn('clues','Retour aux indices','txt')}</footer>`; },
+    <p style="text-align:center;font-size:18px;margin-top:14px">Ne dites jamais votre mot !</p><div style="display:flex;justify-content:center;flex-wrap:wrap">${btn('forgot','Revoir mon mot','txt')}${btn('home','Pause','txt')}</div></main><footer class="stick">${btn('vote','Passer au vote')}</footer>`; },
+  forgot: () => `<header><h1 tabindex="-1">Qui a oublié ?</h1><p class="soft">Choisis ton prénom.</p></header><main>${grid('again')}</main><footer class="stick">${btn('clues','Retour','alt')}</footer>`,
+  vote: () => { const g = S.g; return `<header><h1 tabindex="-1">Qui éliminer ?</h1><p class="soft">Votez à main levée, puis touchez le joueur désigné.</p></header><main>${grid('pick')}
+    <p style="text-align:center;margin-top:14px">Égalité ? Revotez entre les ex æquo.</p></main><footer class="stick">${btn('kill',g.sel ? 'Éliminer '+esc(name(P(g.sel))) : 'Choisissez un joueur','',`id="kill" ${g.sel ? '' : 'disabled'}`)}${btn('clues','Retour aux indices','txt')}</footer>`; },
   reveal: () => { const g = S.g, p = P(g.out), r = g.roles[g.out], left = g.alive.filter(id => g.roles[id] !== 'c').length, civ = g.alive.length-left;
     return `<header class="mid"><p style="font-size:20px">${esc(name(p))} était</p><h1 class="big" tabindex="-1">${roleName[r]}</h1></header>
-    ${scene(sun(195,330,130)+clouds(20)+clouds(100)+daruma(195,365,1.35,r === 'w' ? WHITE : COLORS[p.c]),190,500)}${sea()}
+    ${scene(r === 'w' ? WHITE : COLORS[p.c])}
     <footer><p style="font-size:18px">${r === 'w' ? 'Dernière chance : s’il devine le mot des Civils, il gagne la partie.' : !left ? 'C’était le dernier intrus !' : civ <= 1 ? 'Il ne reste qu’un seul Civil…' : left > 1 ? `Il reste ${left} intrus parmi vous.` : 'Il reste un intrus parmi vous.'}</p>${r === 'w' ? btn('guess','Tenter de deviner') : btn('proceed',!left || civ <= 1 ? 'Voir le résultat' : 'Tour suivant')}</footer>`; },
-  guess: () => { const g = S.g, p = P(g.out); return `<header><h1 tabindex="-1" style="font-size:32px">Quel est le mot des Civils ?</h1></header>
-    <div style="flex:none;height:min(26vh,210px);position:relative;margin-top:10px"><svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 390 190" preserveAspectRatio="xMidYMid meet">${sun(290,64,58)+daruma(195,102,.95,WHITE)}</svg></div>
+  guess: () => { const g = S.g, p = P(g.out); return `<header class="full"><h1 tabindex="-1" style="font-size:32px">Quel est le mot des Civils ?</h1></header>
+    <div style="text-align:center;margin-top:20px"><img class="av" src="a0.jpg" alt="" width="150" height="150" style="display:inline-block"></div>
     <main><label for="ans" style="font-size:18px;font-weight:800">La réponse de ${esc(name(p))}</label><input id="ans" class="field" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="30" value="${esc(g.ans || '')}">
-    <p class="soft">Un seul essai. Les accents et les majuscules ne comptent pas.</p><p id="err" class="err" role="alert"></p></main>${sea('low')}<footer class="stick">${btn('answer','Valider')}</footer>`; },
+    <p class="soft">Un seul essai. Les accents et les majuscules ne comptent pas.</p><p id="err" class="err" role="alert"></p></main><footer class="stick">${btn('answer','Valider')}</footer>`; },
   miss: () => { const g = S.g, left = g.alive.filter(id => g.roles[id] !== 'c').length; return `<header class="mid"><p style="font-size:20px">« ${esc(g.ans)} »</p><h1 class="big" tabindex="-1">Raté !</h1></header>
-    ${scene(sun(195,330,130)+clouds(20)+clouds(100)+daruma(195,365,1.35,WHITE,'shut'),190,500)}${sea()}
+    ${scene(WHITE)}
     <footer><p style="font-size:18px">Ce n’est pas le mot des Civils. ${esc(name(P(g.out)))} quitte la partie.</p>${btn('proceed', !left || g.alive.length-left <= 1 ? 'Voir le résultat' : 'Tour suivant')}</footer>`; },
-  end: () => { const g = S.g, c = g.win === 'c' ? COLORS[0] : g.win === 'w' ? WHITE : COLORS[P(Object.keys(g.gain).map(Number)[0]).c];
+  end: () => { const g = S.g, c = g.win === 'c' ? 1 : g.win === 'w' ? WHITE : COLORS[P(Object.keys(g.gain).map(Number)[0]).c];
     return `<header class="mid"><h1 tabindex="-1" style="font-size:30px">${g.win === 'c' ? 'Les Civils ont gagné&nbsp;!' : g.win === 'w' ? 'Mr White a gagné&nbsp;!' : 'Les intrus ont gagné&nbsp;!'}</h1></header>
-    ${scene(sun(195,320,120)+clouds(20)+daruma(195,365,1.15,c,'two'),200)}${sea()}
+    ${scene(c)}
     <footer class="up"><div class="card" style="gap:14px"><div class="words"><div><span class="soft">Civils</span><b>${g.civ}</b></div>${Object.values(g.roles).includes('u') ? `<div><span class="soft">Undercover</span><b>${g.und}</b></div>` : ''}</div>
     <div class="score">${S.players.map(p => `<div class="${g.gain[p.id] ? 'win' : ''}"><span style="overflow-wrap:anywhere">${tag(p)}<small>${roleName[g.roles[p.id]]}</small></span><b>${p.pts} pt${p.pts > 1 ? 's' : ''}</b></div>`).join('')}</div></div>
     ${btn('again-game','Rejouer')}${btn('players','Changer les joueurs','alt')}</footer>`; }

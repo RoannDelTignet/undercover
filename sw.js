@@ -1,5 +1,5 @@
 // Garde le jeu sur le téléphone ; prend la dernière version quand il y a du réseau.
-const C = 'undercover-1', F = ['./','manifest.webmanifest','police-600.woff2','police-800.woff2','icone-180.png','icone-192.png','icone-512.png'];
+const C = 'undercover-2', F = ['./','manifest.webmanifest','police-600.woff2','police-800.woff2','icone-180.png','icone-192.png','icone-512.png', ...[...Array(13).keys()].flatMap(i => [`k${i}.jpg`, `a${i}.jpg`])];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(F)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('undercover-') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
