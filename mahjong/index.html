@@ -184,9 +184,12 @@ const slots=(n,add,dp)=>{const ls=L[n][1],W=Math.max(...ls[0].map(wid)),H=ls[0].
 const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const shuf=(a,r)=>{for(let i=a.length;i>1;){const j=r()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const over=(a,b)=>Math.abs(a[0]-b[0])<2&&Math.abs(a[1]-b[1])<2;
-// Pour chaque tuile, la liste de celles qui doivent partir avant elle.
-const rel=({t,b})=>t.map(a=>t.flatMap((c,j)=>(a[6]>=0&&c[6]==a[6]?c[7]<a[7]:c[6]>=0&&b[c[6]][2]>=a[2]&&a[6]<0&&over(b[c[6]],a)||c[2]>a[2]&&over(a,c))?[j]:[]));
-const freeIn=(rl,t,i)=>t[i][4]==1&&!rl[i].some(j=>t[j][4]==1);
+const side=(t,a,d)=>t.flatMap((c,j)=>c[2]==a[2]&&c[0]-a[0]==d&&Math.abs(c[1]-a[1])<2?[j]:[]);
+// Pour chaque tuile : celles qui doivent partir avant elle, plus ses voisines de gauche (l) et de droite (r).
+const rel=({t,b})=>t.map((a,i)=>Object.assign(t.flatMap((c,j)=>(a[6]>=0&&c[6]==a[6]?c[7]<a[7]:c[6]>=0&&b[c[6]][2]>=a[2]&&a[6]<0&&over(b[c[6]],a)||c[2]>a[2]&&over(a,c))?[j]:[]),{l:side(t,a,-2),r:side(t,a,2)}));
+const here=(t,a)=>a.some(j=>t[j][4]==1),covered=(rl,t,i)=>here(t,rl[i]);
+// Jouable : rien dessus, et au moins un côté dégagé.
+const freeIn=(rl,t,i)=>t[i][4]==1&&!covered(rl,t,i)&&!(here(t,rl[i].l)&&here(t,rl[i].r));
 // Joue une partie gagnante à l'avance en gardant au plus `cap` tuiles en réserve : une solution existe donc toujours.
 const deal=(g,fs,r,cap)=>{const t=g.t,rl=rel(g),held=[];let rem=t.filter(a=>a[4]==1).length;fs=shuf([...fs],r);
  while(rem){const fr=t.map((_,i)=>i).filter(i=>freeIn(rl,t,i)),opn=held.length<cap&&rem>=held.length+2&&(!held.length||r()<.55);let i;
@@ -221,11 +224,11 @@ const size=()=>{if(!G||scr!='game')return;const st=$('stage'),k=.1,all=[...G.t,.
 const queued=i=>{const t=G.t[i];return t[6]>=0&&RL[i].some(j=>G.t[j][6]==t[6]&&G.t[j][4]==1)};
 // Met l'écran d'accord avec l'état, sans tout reconstruire.
 const sync=()=>{const seen={};B.querySelectorAll('.t[data-i]').forEach(e=>{const i=+e.dataset.i;if(G.t[i][4]!=1||queued(i))e.remove();else seen[i]=e});
- for(const i of tiles()){const t=G.t[i];if(t[4]!=1||queued(i))continue;const f=freeIn(RL,G.t,i),hid=t[5]&&!f;let e=seen[i],nw=!e;
+ for(const i of tiles()){const t=G.t[i];if(t[4]!=1||queued(i))continue;const f=freeIn(RL,G.t,i),cov=covered(RL,G.t,i),hid=t[5]&&cov;let e=seen[i],nw=!e;
   if(nw){e=document.createElement('button');e.className='t';e.dataset.i=i;e.style.zIndex=t[2]*1000+t[0]+t[1]+50;B.append(e)}
   const sig=`${t[3]}${hid?'h':''}`;if(e.dataset.f!=sig){const was=e.dataset.f;e.dataset.f=sig;e.innerHTML=inner(i,hid);if(was?.endsWith('h')&&!hid&&!calm)e.animate([{transform:'scaleX(.05)'},{transform:'none'}],{duration:260,easing:'ease-out'})}
   if(nw&&t[6]>=0&&t[7]&&!calm)e.animate([{transform:`translateX(${-G.b[t[6]][3]*100}%)`,opacity:.3},{transform:'none',opacity:1}],{duration:260,easing:'ease-out'});
-  e.classList.toggle('b',!f);e.setAttribute('aria-label',hid?'Tuile cachée':NAMES[t[3]]+(f?'':', recouverte'))}
+  e.classList.toggle('b',!f);e.setAttribute('aria-label',hid?'Tuile cachée':NAMES[t[3]]+(f?'':cov?', recouverte':', coincée'))}
  B.querySelectorAll('.box').forEach(e=>e.remove());G.b.forEach((b,k)=>{const n=G.t.filter(t=>t[6]==k&&t[4]==1).length-1;if(n<1)return;const e=document.createElement('div');e.className='box'+(b[3]>0?' r':'');e.dataset.b=k;e.style.zIndex=b[2]*1000+b[0]+b[1]+60;e.innerHTML=`<b>${n}</b>`;e.setAttribute('aria-label',`Distributeur, encore ${n} tuiles`);B.append(e)});
  $('tray').innerHTML=R(4,i=>`<div class="slot">${G.r[i]!=null?`<div class="t" data-r="${G.r[i]}">${inner(G.r[i])}</div>`:''}</div>`);$('tray').classList.toggle('warn',G.r.length==3);
  const n=left(G);$('left').textContent=n+(n>1?' paires':' paire');$('pts').textContent=G.p+' points';$('undo').disabled=!G.h.length;$('mag').disabled=!G.m;$('mn').textContent=G.m;document.body.classList.toggle('dim',S.o.dim);size()};
@@ -234,7 +237,7 @@ let sayT;const say=(s,ms=2600)=>{const e=$('say');e.textContent=s;e.classList.ad
 const el=i=>document.querySelector(`#board .t[data-i="${i}"]`),slot=i=>document.querySelector(`#tray .t[data-r="${i}"]`);
 const go=s=>{scr=s;combo=0;$('say').classList.remove('on');$('home').hidden=s!='home';$('game').hidden=s!='game';if(s=='home')home();else draw()};
 const home=()=>{const g=S.g.l,d=day();$('play').innerHTML=g?`Continuer<small>Niveau ${+S.lv}, encore ${(n=>n+(n>1?' paires':' paire'))(left(g))}</small>`:`Jouer<small>Niveau ${+S.lv}, ${L[layOf(S.lv)][0].toLowerCase()}</small>`;$('daily').innerHTML=`Défi du jour<small>${S.won[d]?'Gagné aujourd’hui, voir le calendrier':nice(d,{weekday:'long',day:'numeric',month:'long'})}</small>`};
-const level=()=>{mode='l';G=S.g.l??=(o=>(o.n=S.lv,o))(mk(layOf(S.lv),S.lv*7919,S.lv));save();go('game');if(!G.h.length&&S.lv<5)say(['Touchez deux tuiles identiques','Attention, la réserve n’a que 4 places','Les tuiles roses se retournent une fois dégagées','La boîte jaune distribue ses tuiles une à une'][S.lv-1],6000);check()};
+const level=()=>{mode='l';G=S.g.l??=(o=>(o.n=S.lv,o))(mk(layOf(S.lv),S.lv*7919,S.lv));save();go('game');if(!G.h.length&&S.lv<5)say(['Touchez deux tuiles identiques','Une tuile coincée entre deux autres ne se joue pas','Les tuiles roses se retournent une fois dégagées','La boîte jaune distribue ses tuiles une à une'][S.lv-1],6000);check()};
 const daily=k=>{mode='d';if(S.g.d?.n!=k||!left(S.g.d)){const s=+k.replaceAll('-','');S.g.d=mk(2+s*13%(L.length-2),s,8);S.g.d.n=k}G=S.g.d;save();go('game');check()};
 /* ---------- coups ---------- */
 const snap=full=>G.h.push({o:G.t.map(t=>t[4]).join(''),r:[...G.r],p:G.p,m:G.m,...(full&&{t:G.t.map(t=>[...t])})});
@@ -247,18 +250,20 @@ const gone=(a,ra,b,rb)=>{ // a rejoint b, puis les deux disparaissent
  document.querySelectorAll('.combo').forEach(e=>e.remove());const m=[f==G.x&&'+8 points',combo>2&&'Combo ×'+combo].filter(Boolean).join(', ');
  if(m){const c=document.createElement('div');c.className='combo';c.textContent=m;$('stage').append(c);if(!calm)c.animate([{transform:'scale(.6)',opacity:0},{transform:'scale(1)',opacity:1,offset:.25},{transform:'translateY(-40px)',opacity:0}],{duration:1200});setTimeout(()=>c.remove(),1150)}};
 const tap=i=>{const t=G.t[i];if(t[4]!=1||G.r.length>3)return check();clearHint();
- if(!freeIn(RL,G.t,i)){beep(150,0,.12,.12,'triangle');if(!calm)el(i)?.animate([{translate:'0'},{translate:'-5px'},{translate:'5px'},{translate:'0'}],{duration:220});return say('Une autre tuile est posée dessus')}
+ if(!freeIn(RL,G.t,i)){beep(150,0,.12,.12,'triangle');if(!calm)el(i)?.animate([{translate:'0'},{translate:'-5px'},{translate:'5px'},{translate:'0'}],{duration:220});return say(covered(RL,G.t,i)?'Une autre tuile est posée dessus':'Cette tuile est coincée entre deux autres')}
  const ra=el(i).getBoundingClientRect(),m=G.r.find(j=>G.t[j][3]==t[3]);snap();
  if(m!=null)gone(i,ra,m,slot(m).getBoundingClientRect());else{t[4]=2;G.r.push(i);beep(420,0,.09,.12,'triangle')}
  sync();if(m==null&&!calm){const s=slot(i),rs=s.getBoundingClientRect(),g=ghost(i,ra);s.style.visibility='hidden';fly(g,ra,rs).onfinish=()=>{g.remove();s.style.visibility=''}}
  save();check()};
 const check=()=>{if(!left(G))return setTimeout(win,calm?0:750);if(G.r.length>3)setTimeout(()=>{if(!$('dlg').open&&scr=='game'&&G?.r.length>3)open(`<h2>La réserve est pleine</h2><p>Les 4 places sont prises et rien ne va ensemble. Vous n’avez pas perdu, choisissez comment continuer.</p><div class="acts"><button class="flat pr" data-a="undo">Annuler le dernier coup</button><button class="flat" data-a="back4">Reposer les 4 tuiles</button><button class="flat" data-a="mix">Mélanger le plateau</button></div>`)},calm?0:450)};
 const clearHint=()=>{clearTimeout(hintT);document.querySelectorAll('.t.h').forEach(e=>e.classList.remove('h'))};
-const digs=i=>RL[i].filter(j=>G.t[j][4]==1).length;
+const live=a=>a.filter(j=>G.t[j][4]==1),digs=i=>live(RL[i]).length+Math.min(live(RL[i].l).length,live(RL[i].r).length);
+// Remonte d'une tuile bloquée jusqu'à une tuile jouable qui aide à la dégager.
+const opener=(i,seen=new Set)=>{if(freeIn(RL,G.t,i))return i;if(seen.has(i))return;seen.add(i);const u=live(RL[i]),n=u.length?u:[live(RL[i].l),live(RL[i].r)].sort((a,b)=>a.length-b.length).flat();for(const j of n){const k=opener(j,seen);if(k!=null)return k}};
 const hint=()=>{clearHint();if(G.r.length>3)return check();const fr=frees(),F1=i=>G.t[i][3];let h=[fr.find(i=>G.r.some(j=>F1(j)==F1(i)))];
  if(h[0]==null&&G.r.length<3)h=fr.map(i=>[i,fr.find(j=>j>i&&F1(j)==F1(i))]).find(p=>p[1]!=null)||[];
  // Sinon, montrer une tuile à enlever pour dégager la paire la plus proche
- if(h[0]==null){const want=[...G.r,...(G.r.length<3?fr:[])];let best=99;for(const w of want)for(const i of tiles())if(i!=w&&G.t[i][4]==1&&F1(i)==F1(w)&&digs(i)<best){best=digs(i);h=[fr.includes(w)?w:RL[i].find(j=>freeIn(RL,G.t,j))]}if(G.r.length+best>3)say('Situation serrée : l’aimant ou le mélange peut aider')}
+ if(h[0]==null){const want=[...G.r,...(G.r.length<3?fr:[])];let best=99;for(const w of want)for(const i of tiles())if(i!=w&&G.t[i][4]==1&&F1(i)==F1(w)&&digs(i)<best){best=digs(i);h=[fr.includes(w)?w:opener(i)]}if(G.r.length+best>3)say('Situation serrée : l’aimant ou le mélange peut aider')}
  h.filter(i=>i!=null).forEach(i=>el(i)?.classList.add('h'));beep(660,0,.3,.08);hintT=setTimeout(clearHint,4000)};
 const magnet=()=>{if(!G.m)return;clearHint();const near=f=>tiles().filter(i=>G.t[i][4]==1&&G.t[i][3]==f).sort((a,b)=>digs(a)-digs(b));let a=G.r[0],b;if(a!=null)b=near(G.t[a][3])[0];else{const c=frees().map(i=>[i,near(G.t[i][3]).find(j=>j!=i)]).filter(p=>p[1]!=null).sort((p,q)=>digs(q[1])-digs(p[1]))[0];if(!c)return;[a,b]=c}
  snap();G.m--;const c=$('stage').getBoundingClientRect(),bx=i=>(slot(i)||el(i)||B).getBoundingClientRect(),w=G.r.length?bx(a):{left:c.left+c.width/2-40,top:c.top+c.height/2-50,width:80,height:107};let rb=bx(b);if(!el(b))rb=w;gone(b,rb,a,w);sync();save();check()};
@@ -272,9 +277,9 @@ const win=()=>{if(scr!='game'||!G||left(G)||$('dlg').open)return;const l=mode=='
 /* ---------- fenêtres ---------- */
 const D=$('dlg');let lock=0;const open=(h,k=0)=>{lock=k;D.innerHTML=h;if(!D.open)D.showModal();D.scrollTop=0};
 const X='<div class="acts"><button class="flat pr" data-a="close">Fermer</button></div>',ex=(a,b)=>`<div class="ex" aria-hidden="true"><div class="t">${face(a)}</div><div class="t">${face(b)}</div></div>`;
-const rules=()=>open(`<h2>Règles</h2>${ex(34,34)}<p>Touchez une tuile que rien ne recouvre : elle monte dans la réserve. Deux tuiles identiques dans la réserve disparaissent. Le niveau est gagné quand tout est vide.</p><p>La réserve n’a que 4 places. Si elle se remplit, vous pouvez annuler, reposer les tuiles ou mélanger.</p><p>Une tuile rose est cachée et se retourne une fois dégagée. La boîte jaune distribue ses tuiles une à une, le nombre indique combien il en reste. Les tuiles marquées +8 donnent 8 points de plus.</p><p>L’aimant retire une paire tout seul, 3 fois par niveau. Les autres aides sont illimitées.</p>${X}`);
+const rules=()=>open(`<h2>Règles</h2>${ex(34,34)}<p>Touchez une tuile libre : elle monte dans la réserve. Deux tuiles identiques dans la réserve disparaissent. Le niveau est gagné quand tout est vide.</p><p>Une tuile est libre si rien ne la recouvre et si son côté gauche ou son côté droit est dégagé. Encadrée par deux tuiles, elle ne se joue pas.</p><p>La réserve n’a que 4 places. Si elle se remplit, vous pouvez annuler, reposer les tuiles ou mélanger.</p><p>Une tuile rose est cachée et se retourne une fois dégagée. La boîte jaune distribue ses tuiles une à une, le nombre indique combien il en reste. Les tuiles marquées +8 donnent 8 points de plus.</p><p>L’aimant retire une paire tout seul, 3 fois par niveau. Les autres aides sont illimitées.</p>${X}`);
 const stats=()=>open(`<h2>Bilan</h2>${[['Niveau actuel',S.lv],['Parties gagnées',S.st.n],['Paires retirées',S.st.p],['Meilleur score',S.st.b],['Meilleur combo',S.st.c],['Défis du jour gagnés',Object.keys(S.won).length]].map(([a,b])=>`<div class="set"><span>${a}</span><b>${+b}</b></div>`).join('')}${X}`);
-const settings=()=>open(`<h2>Réglages</h2><label class="set">Sons<input type="checkbox" id="o-son" ${S.o.son?'checked':''}></label><label class="set">Assombrir les tuiles recouvertes<input type="checkbox" id="o-dim" ${S.o.dim?'checked':''}></label><div class="set"><span>Décor</span><div class="seg">${[['jour','Jour'],['soir','Couchant'],['nuit','Nuit']].map(([k,n])=>`<button data-t="${k}" aria-pressed="${S.o.t==k}">${n}</button>`).join('')}</div></div>${scr=='game'?'<div class="set"><span>Partie en cours</span><div class="seg"><button data-a="again">Recommencer</button></div></div>':''}${X}`);
+const settings=()=>open(`<h2>Réglages</h2><label class="set">Sons<input type="checkbox" id="o-son" ${S.o.son?'checked':''}></label><label class="set">Assombrir les tuiles bloquées<input type="checkbox" id="o-dim" ${S.o.dim?'checked':''}></label><div class="set"><span>Décor</span><div class="seg">${[['jour','Jour'],['soir','Couchant'],['nuit','Nuit']].map(([k,n])=>`<button data-t="${k}" aria-pressed="${S.o.t==k}">${n}</button>`).join('')}</div></div>${scr=='game'?'<div class="set"><span>Partie en cours</span><div class="seg"><button data-a="again">Recommencer</button></div></div>':''}${X}`);
 const calendar=()=>{const n=new Date;cal??=[n.getFullYear(),n.getMonth()];const[y,m]=cal,o=(new Date(y,m,1).getDay()+6)%7,N=new Date(y,m+1,0).getDate(),t=day();
  open(`<div class="hd"><button class="ic" data-a="pm" aria-label="Mois précédent"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${new Date(y,m,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</h2><button class="ic" data-a="nm" aria-label="Mois suivant" ${y==n.getFullYear()&&m==n.getMonth()?'style="visibility:hidden"':''}><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><p style="margin-top:12px">Un plateau par jour. Chaque défi gagné fait fleurir un lotus.</p><div class="cal">${['lun','mar','mer','jeu','ven','sam','dim'].map(d=>`<i>${d}</i>`).join('')}${R(o,()=>'<i></i>')}${R(N,i=>{const k=day(new Date(y,m,i+1)),w=S.won[k];return`<button data-d="${k}" class="${w?'won ':''}${k==t?'now':''}" ${k>t?'disabled':''} aria-label="${nice(k)}${w?', gagné':''}">${w?`<svg viewBox="0 0 100 100">${lotus(50,50,48)}</svg>`:''}<b>${i+1}</b></button>`})}</div><div class="acts"><button class="flat pr" data-d="${t}">${S.won[t]?'Rejouer le défi du jour':'Jouer le défi du jour'}</button><button class="flat" data-a="close">Fermer</button></div>`)};
 const shut=()=>{D.close()};
