@@ -19,7 +19,7 @@ export function collisions(K,plat,audit){const{S,N,M,BR,ext,lnk,dead,lim,step,HA
     for(const i of c.L){const o=S[i],dx=x-o.p.x,dz=z-o.p.z,al=dx*o.t.x+dz*o.t.z;if(al>step*.75||al<-step*.75)continue;const lat=dx*o.l.x+dz*o.l.z;const e=y-o.p.y-al*o.t.y-lat*Math.sin(o.bank);if(Math.abs(lat)<HALF+1.2&&e<BAS&&e>-3)return}
     for(const i of c.L){const o=S[i],dx=x-o.p.x,dz=z-o.p.z,al=dx*o.t.x+dz*o.t.z;if(al>step*.75||al<-step*.75)continue;const lat=dx*o.l.x+dz*o.l.z,q=lat>0?0:1,A=Math.abs(lat);if(A>lim[q][i]+CAR+.3)continue;
       let g=o.p.y+al*o.t.y+lat*Math.sin(o.bank);const e=A-HALF-.3;if(e>0&&!plat&&!K.span[i]){g-=Math.min(e,3.9)/3.9*.41;if(e>3.9)g=Math.max(hAt(x,z),g-(e-3.9)*.5)}
-      const h=y-g;if(h<BAS||h>haut)continue;if(audit&&A<HALF+.9&&!(dead[i]&&i>=M))fautes.push([nom,i,+lat.toFixed(1),+h.toFixed(1),x|0,y|0,z|0]);if(h>HAUT)continue;if(audit)tout.push([x,y,z,nom]);
+      const h=y-g;if(h<BAS||h>haut)continue;if(audit&&A<HALF+.9)fautes.push([nom,i,+lat.toFixed(1),+h.toFixed(1),x|0,y|0,z|0]);if(h>HAUT)continue;if(audit)tout.push([x,y,z,nom]);
       // à une bifurcation, ce qui est entre les deux voies est contourné, pas repoussé
       const E=i<M?ext[q][i]:lnk[i]!=null?1e3:0;if(E>0&&A<E+HALF){dur.push([x,z,i,lat,nom,h]);continue}
       if(A<bord[q][i]){bord[q][i]=A;if(audit)qui[q*N+i]=nom}}};

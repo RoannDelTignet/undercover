@@ -53,7 +53,7 @@ export function kit(c,R=260){const{G,rnd,near,hAt,S,N,at,low,HALF}=c,far=[],bags
     /** endroits au hasard le long de la piste, entre a et b mètres du bord */
     ring(cnt,a,b,pw,f,side=0){let k=0,g=0;cnt=Math.round(cnt*K.q);while(k<cnt&&g++<cnt*8){const i=Math.floor(rnd()*N),sd=side||(rnd()<.5?-1:1),l=HALF+a+(b-a)*rnd()**pw,p=at(i,sd*l);if(near(p[0],p[2],4)[1]<HALF+a-.3||Math.abs(p[0])>c.SZ/2-8||Math.abs(p[2])>c.SZ/2-8)continue;if(f(p[0],hAt(p[0],p[2]),p[2],i,sd,l)!==false)k++}},
     /** barrière : une pièce d'un mètre (le long de z) étirée entre deux points de la piste */
-    along(p,R,lat,y=0,st=2,sect){const L=[];for(const[a,b]of R)for(let i=a;i<b;i+=st){const A=at(i,lat),B=at(i+st,lat),d=Math.hypot(B[0]-A[0],B[1]-A[1],B[2]-A[2]);if(A[1]<-300||B[1]<-300||d>st*5)continue;L.push([A[0],A[1]+y,A[2],Math.atan2(B[0]-A[0],B[2]-A[2]),1,-Math.asin((B[1]-A[1])/d),0,null,[1,1,d]])}K.many(p,L,sect)},
+    along(p,R,lat,y=0,st=2,sect){const L=[];for(const[a,b]of R)for(let i=a;i<b;i+=st){const A=at(i,lat),B=at(i+st,lat),d=Math.hypot(B[0]-A[0],B[1]-A[1],B[2]-A[2]);if(A[1]<-300||B[1]<-300||d>st*5||c.gene(A[0],A[2],.8,A[1])||c.gene(B[0],B[2],.8,B[1])||c.gene((A[0]+B[0])/2,(A[2]+B[2])/2,.8,A[1]))continue;L.push([A[0],A[1]+y,A[2],Math.atan2(B[0]-A[0],B[2]-A[2]),1,-Math.asin((B[1]-A[1])/d),0,null,[1,1,d]])}K.many(p,L,sect)},
     face:(i,sd)=>{const o=S[(i+N)%N];return Math.atan2(-o.l.x*sd,-o.l.z*sd)},dir:i=>{const o=S[(i+N)%N];return Math.atan2(o.t.x,o.t.z)},
     /** guirlande : fil, ampoules, lampions */
     string(a,b,sag,o={}){const L=a.distanceTo(b),P=[];if(a.y<-300||b.y<-300)return;const n=Math.max(4,Math.round(L/1.2));for(let i=0;i<=n;i++){const t=i/n;P.push(V(lerp(a.x,b.x,t),lerp(a.y,b.y,t)-sag*4*t*(1-t),lerp(a.z,b.z,t)))}

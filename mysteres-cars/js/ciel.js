@@ -11,7 +11,7 @@ export async function build(c){const{G,S,N,at,near,rnd,n,tex,HALF,step,ribbon,ru
   // ---- tablier du viaduc, par tronçons
   const L=HALF+1.95,seg=24;for(let a=0;a<N;a+=seg){const b=Math.min(N,a+seg),R=(m,p,C)=>K.put(m,ribbon(p,a,b,null,.2),C);
     for(const s of[1,-1]){R('blanc',[[s*(HALF+1.1),-.02],[s*L,0]],[.8,.76,.76]);R('blanc',[[s*L,0],[s*L,.62],[s*(L+.22),.7],[s*(L+.5),.62],[s*(L+.62),.1],[s*(L+.62),-.5],[s*(L+.3),-.85]],BL);R('metal',[[s*(L+.3),-.85],[s*(L+.1),-1.3],[s*(L-.5),-1.55]],CU);R('blanc',[[s*(L-.5),-1.55],[s*3.4,-2.5],[0,-2.6]],[.8,.76,.78]);R('glow',[[s*(L-.02),.3],[s*(L-.02),.42]],ROSE);R('glow',[[s*(L+.64),-.1],[s*(L+.64),.02]],ROSE);R('metal',[[s*(L+.34),1.42],[s*(L+.2),1.46],[s*(L+.2),1.34],[s*(L+.34),1.3],[s*(L+.34),1.42]],CU)}}
-  {const p=prefab();p('metal',box(.12,.85,.3,0,1,0),CU);p('metal',box(.2,.14,.44,0,.68,0),[.5,.27,.22]);const A=[];for(let i=0;i<N;i+=2)for(const s of[1,-1]){const q=at(i,s*(L+.27));if(!c.gene(q[0],q[2],.5,q[1]))A.push([...q,K.dir(i),1])}K.many(p,A,220)}
+  {const p=prefab();p('metal',box(.12,.85,.3,0,1,0),CU);p('metal',box(.2,.14,.44,0,.68,0),[.5,.27,.22]);const A=[];for(let i=0;i<N;i+=2)for(const s of[1,-1]){const q=at(i,s*(L+.27));if(!c.gene(q[0],q[2],1.1,q[1]))A.push([...q,K.dir(i),1])}K.many(p,A,220)}
   // ---- piles en Y, sauf au-dessus d'une autre route
   const pont=[Math.round(94/step),Math.round(297/step)],PI_=[];const dessous=(i)=>{const o=S[i].p;for(let j=0;j<N;j+=2){const e=Math.min(Math.abs(i-j),N-Math.abs(i-j));if(e>20&&S[j].p.y<o.y&&Math.hypot(S[j].p.x-o.x,S[j].p.z-o.z)<19)return true}return false};
   for(let i=8;i<N-4;i+=Math.round(46/step)){if(i>pont[0]-4&&i<pont[1]+4||dessous(i))continue;PI_.push(i)}

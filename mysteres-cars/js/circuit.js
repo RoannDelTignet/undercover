@@ -51,11 +51,18 @@ export async function buildTrack(id,opt={}){
   const near=(x,z,R=2)=>{const q=near0(x,z,R);if(q[0]>=0&&S[q[0]].tun)q[1]-=6;return q},solOK=i=>!S[i].pont,nearT=(x,z,R)=>near0(x,z,R,solOK);
   const run=f=>{const R=[];let a=-1;for(let i=0;i<N;i++){if(!dead[i]&&f(i)){if(a<0)a=i}else if(a>=0){if(i-a>5)R.push([a,i]);a=-1}}if(a>=0)R.push([a,N]);return R};
   const cou0=(i,l)=>i<0?false:l>HALF+.01?Math.abs((exo[0][i]||0)-(exo[0][i+1]||0))>2.6:l<-HALF-.01?Math.abs((exo[1][i]||0)-(exo[1][i+1]||0))>2.6:false,coupe=(i,l)=>cou0(i,l)||(cou0(i-1,l)||cou0(i-2,l))&&(cou0(i+1,l)||cou0(i+2,l));
-  /** bande qui suit la route de i0 à i1. brut : sans écart aux bifurcations ni coupure */
-  const ribbon=(prof,i0,i1,uvs,vk=1,brut)=>{const P=[],U=[],I=[],k=prof.length,f=brut?at0:at;for(let i=i0;i<=i1;i++){prof.forEach(([l,h],j)=>{P.push(...(dead[i%N]?at0:f)(i%N,l,h));U.push(uvs?uvs[j]:j/(k-1),i*step*vk)});if(i<i1&&(brut||!dead[i%N]))for(let j=0;j<k-1;j++){if(!brut&&i<M&&(coupe(i,prof[j][0])||coupe(i,prof[j+1][0])))continue;const a=(i-i0)*k+j;I.push(a,a+1,a+k,a+1,a+k+1,a+k)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return g};
+  let c=null;
   /** vrai si un objet posé en (x, y, z), haut de H mètres, gênerait une des voies (r : marge au bord de la route) */
-  const gene=(x,z,r=1,y=c.hAt?.(x,z)??0,H=5)=>near0(x,z,2,q=>S[q].p.y>y-5&&S[q].p.y<y+H)[1]<HALF+r;
-  const RL=HALF+4.4,rail=[[],[]],SZ=d.SZ||1000,c={G,S,N,M,step,len,at,at0,near,nearT,gene,BR,ext,dead,nx,rnd,n,tex,LM,lit,low:opt.low,HALF,ribbon,run,d,sun,RL,rail,SZ,time,fx:m=>m};
+  const gene=(x,z,r=1,y=c?.hAt?.(x,z)??0,H=5)=>near0(x,z,2,q=>S[q].p.y>y-5&&S[q].p.y<y+H)[1]<HALF+r;
+  // près d'une bifurcation, une barrière ou un muret s'interrompt là où passe l'autre voie
+  const jonc=new Uint8Array(N),jm=i=>{for(let j=-16;j<=16;j++)jonc[nx(i,j)%N]=1};for(let i=0;i<N;i++)if(ext[0][i]>0||ext[1][i]>0||(i>=M&&S[i].b>=0&&dead[i]))jm(i);
+  const bar_=new Map(),barre=(i,l,h)=>{i=(i+N)%N;if(!jonc[i]||dead[i]||Math.abs(l)<HALF+.6&&h>-1)return false;const k=i*4000+Math.round(l*20)+2000;let v=bar_.get(k);if(v==null){const p=at(i,l),[b,m]=near0(p[0],p[2],2,q=>Math.min(Math.abs(q-i),N-Math.abs(q-i))>20&&S[q].p.y>p[1]-5&&S[q].p.y<p[1]+5);bar_.set(k,v=m<HALF+1?S[b].p.y-p[1]:1e9)}return v<1e8&&(h>.15||(h<-.4||Math.abs(l)>HALF+1.6)&&h>v+.15)};
+  // les bords d'une voie qui vient de se séparer commencent un peu plus tôt, pour ne pas laisser de trou
+  const bout=new Uint8Array(N);for(let i=M;i<N;i++)if(dead[i])for(let j=-7;j<=7;j++){const q=i+j;if(q>=M&&q<N&&!dead[q]&&S[q].b===S[i].b)bout[i]=1}
+  const autre=(i,l)=>{const p=at0(i,l);return near0(p[0],p[2],2,q=>Math.abs(q-i)>20&&S[q].p.y>p[1]-5&&S[q].p.y<p[1]+5)[1]<HALF+1};
+  /** bande qui suit la route de i0 à i1. brut : sans écart aux bifurcations ni coupure */
+  const ribbon=(prof,i0,i1,uvs,vk=1,brut)=>{const P=[],U=[],I=[],k=prof.length,f=brut?at0:at;for(let i=i0;i<=i1;i++){prof.forEach(([l,h],j)=>{P.push(...(dead[i%N]?at0:f)(i%N,l,h));U.push(uvs?uvs[j]:j/(k-1),i*step*vk)});if(i<i1&&(brut||!dead[i%N]||bout[i%N]))for(let j=0;j<k-1;j++){if(!brut&&dead[i%N]&&[i,i+1].some(q=>autre(q%N,prof[j][0])||autre(q%N,prof[j+1][0])))continue;if(!brut&&[i,i+1].some(q=>{const h=Math.max(prof[j][1],prof[j+1][1]);return barre(q,prof[j][0],h)||barre(q,prof[j+1][0],h)}))continue;if(!brut&&i<M&&(coupe(i,prof[j][0])||coupe(i,prof[j+1][0])))continue;const a=(i-i0)*k+j;I.push(a,a+1,a+k,a+1,a+k+1,a+k)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return g};
+  const RL=HALF+4.4,rail=[[],[]],SZ=d.SZ||1000;c={G,S,N,M,step,len,at,at0,near,nearT,gene,BR,ext,dead,nx,rnd,n,tex,LM,lit,low:opt.low,HALF,ribbon,run,d,sun,RL,rail,SZ,time,fx:m=>m};
   if(X?.fx)c.fx=(m,k)=>X.fx(m,k,c);
   // un « pont » n'en est un que là où il domine vraiment le terrain
   {const sol0=(x,z)=>{const h=d.h(x,z,n),[b,m]=near0(x,z,4,i=>!S[i].pont);return b<0?h:lerp(S[b].p.y-.2,h,sm(11,d.fondu||62,m))},w=(i,j)=>nx(i,j),vrai=new Uint8Array(N);
