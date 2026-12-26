@@ -1,7 +1,9 @@
 // Sons fabriqués à la volée : moteur, pneus, vent, déclics du garage
 let C,M,eng,on=true;
+// iPhone et iPad : la musique s'entend même quand le bouton silencieux est mis
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 export const setSound=v=>{on=v;if(M)M.gain.value=v?.55:0};
-export function wake(){if(C){if(C.state==='suspended')C.resume();return}const A=self.AudioContext||self.webkitAudioContext;if(!A)return;try{C=new A();M=C.createGain();M.gain.value=on?.55:0;M.connect(C.destination)}catch(e){C=null}}
+export function wake(){if(C){if(C.state!=='running')C.resume()?.catch?.(()=>{});return}const A=self.AudioContext||self.webkitAudioContext;if(!A)return;try{C=new A();M=C.createGain();M.gain.value=on?.55:0;M.connect(C.destination)}catch(e){C=null}}
 let nb;const noise=()=>{if(!nb){nb=C.createBuffer(1,C.sampleRate*2,C.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}const s=C.createBufferSource();s.buffer=nb;s.loop=true;return s};
 export function clank(k=1){if(!C)return;const t=C.currentTime;for(const[f,d,g]of[[190*k,.09,.5],[740*k,.16,.16],[1730*k,.22,.09]]){const o=C.createOscillator(),a=C.createGain();o.type='triangle';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.8,t+d);a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(M);o.start(t);o.stop(t+d)}const n=noise(),f=C.createBiquadFilter(),a=C.createGain();f.type='bandpass';f.frequency.value=2600;a.gain.setValueAtTime(.25,t);a.gain.exponentialRampToValueAtTime(.001,t+.07);n.connect(f).connect(a).connect(M);n.start(t);n.stop(t+.08)}
 // changement de carrosserie : harpe qui monte, clochettes et poussière d'étoiles

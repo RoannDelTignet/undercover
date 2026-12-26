@@ -147,3 +147,9 @@ button[aria-pressed=true]{background:var(--hot)}
 @media(orientation:landscape) and (max-height:480px){#tracks small:first-of-type{display:none}#tracks>*{flex-basis:172px}}
 
 @media(min-width:561px){#tracks button{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}#tracks img{flex:none}}
+/* liste des morceaux, ouverte par la note du garage */
+#mlist{position:fixed;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:6px;width:310px;padding:8px;background:rgba(255,247,251,.97);border-radius:24px;box-shadow:0 10px 34px rgba(80,10,90,.35);max-height:calc(100vh - 16px);overflow:auto}#mlist[hidden]{display:none}
+#mlist button{display:flex;align-items:center;gap:9px;min-height:48px;padding:5px 8px 5px 5px;text-align:left;background:#fff;border-radius:17px;color:var(--ink);font-size:15px;line-height:1.1;box-shadow:inset 0 0 0 1.5px var(--line)}#mlist button[aria-pressed=true]{color:var(--hot);box-shadow:inset 0 0 0 2.5px var(--hot)}
+#mlist i{flex:none;width:44px;height:38px;border-radius:13px;overflow:hidden;display:block}#mlist i svg{width:100%;height:100%;display:block}#mlist .non{background:var(--doux);color:var(--soft);padding:8px}#mlist .non svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:700px) and (min-height:700px){#mlist{width:430px;padding:12px;gap:9px}#mlist button{min-height:64px;font-size:19px;gap:12px}#mlist i{width:62px;height:52px}}
+@media(max-height:480px){#mlist button{min-height:44px}#mlist i{height:34px}}
