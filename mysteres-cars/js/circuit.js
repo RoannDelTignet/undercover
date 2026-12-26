@@ -1,6 +1,6 @@
 // Construction d'un circuit 3D : relief, route, bordures, végétation, ciel. Chaque monde (plage, château…) a son propre fichier.
 import * as T from './three.js';import {buildTokyo,wet,mirror} from './tokyo.js';import * as jungle from './jungle.js';
-import {tracer} from './trace.js';import {TRACES} from './traces.js';import {AMB} from './ambiances.js';import {ouvrages} from './ouvrages.js';import {meteo} from './meteo.js';
+import {tracer} from './trace.js';import {TRACES} from './traces.js';import {AMB} from './ambiances.js';import {ouvrages} from './ouvrages.js';import {meteo} from './meteo.js';import {collisions} from './collisions.js';
 import * as plage from './plage.js';import * as chateau from './chateau.js';import * as grotte from './grotte.js';import * as ciel from './ciel.js';import * as ocean from './ocean.js';
 const {lightMap,lit}=jungle,MONDES={plage,chateau,grotte,ciel,ocean,jungle};
 export const HALF=6.2; // demi-largeur de la route, en mètres
@@ -53,7 +53,9 @@ export async function buildTrack(id,opt={}){
   const cou0=(i,l)=>i<0?false:l>HALF+.01?Math.abs((exo[0][i]||0)-(exo[0][i+1]||0))>2.6:l<-HALF-.01?Math.abs((exo[1][i]||0)-(exo[1][i+1]||0))>2.6:false,coupe=(i,l)=>cou0(i,l)||(cou0(i-1,l)||cou0(i-2,l))&&(cou0(i+1,l)||cou0(i+2,l));
   /** bande qui suit la route de i0 à i1. brut : sans écart aux bifurcations ni coupure */
   const ribbon=(prof,i0,i1,uvs,vk=1,brut)=>{const P=[],U=[],I=[],k=prof.length,f=brut?at0:at;for(let i=i0;i<=i1;i++){prof.forEach(([l,h],j)=>{P.push(...(dead[i%N]?at0:f)(i%N,l,h));U.push(uvs?uvs[j]:j/(k-1),i*step*vk)});if(i<i1&&(brut||!dead[i%N]))for(let j=0;j<k-1;j++){if(!brut&&i<M&&(coupe(i,prof[j][0])||coupe(i,prof[j+1][0])))continue;const a=(i-i0)*k+j;I.push(a,a+1,a+k,a+1,a+k+1,a+k)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return g};
-  const RL=HALF+4.4,rail=[[],[]],SZ=d.SZ||1000,c={G,S,N,M,step,len,at,at0,near,nearT,BR,ext,dead,nx,rnd,n,tex,LM,lit,low:opt.low,HALF,ribbon,run,d,sun,RL,rail,SZ,time,fx:m=>m};
+  /** vrai si un objet posé en (x, y, z), haut de H mètres, gênerait une des voies (r : marge au bord de la route) */
+  const gene=(x,z,r=1,y=c.hAt?.(x,z)??0,H=5)=>near0(x,z,2,q=>S[q].p.y>y-5&&S[q].p.y<y+H)[1]<HALF+r;
+  const RL=HALF+4.4,rail=[[],[]],SZ=d.SZ||1000,c={G,S,N,M,step,len,at,at0,near,nearT,gene,BR,ext,dead,nx,rnd,n,tex,LM,lit,low:opt.low,HALF,ribbon,run,d,sun,RL,rail,SZ,time,fx:m=>m};
   if(X?.fx)c.fx=(m,k)=>X.fx(m,k,c);
   // un « pont » n'en est un que là où il domine vraiment le terrain
   {const sol0=(x,z)=>{const h=d.h(x,z,n),[b,m]=near0(x,z,4,i=>!S[i].pont);return b<0?h:lerp(S[b].p.y-.2,h,sm(11,d.fondu||62,m))},w=(i,j)=>nx(i,j),vrai=new Uint8Array(N);
@@ -64,8 +66,11 @@ export async function buildTrack(id,opt={}){
   const PR=X?.prep?.(c)||{},span=new Uint8Array(N);for(const[a,b]of PR.spans||[])for(let i=a;i<=b;i++)span[((i%N)+N)%N]=1;for(let i=0;i<N;i++)if(c.pont[i])span[i]=1;c.span=span;c.prep=PR;
   // ---- relief
   const Q=d.Q?d.Q[opt.low?0:1]:opt.low?170:220,st=SZ/Q,hs=new Float32Array((Q+1)**2),ds=new Float32Array((Q+1)**2);
-  const base=(x,z)=>d.h(x,z,n);
-  if(!d.vide)for(let j=0;j<=Q;j++)for(let i=0;i<=Q;i++){const x=-SZ/2+i*st,z=-SZ/2+j*st;let h=base(x,z);const[b,m]=nearT(x,z,4);if(b>=0){const o=S[b],lat=(x-o.p.x)*o.l.x+(z-o.p.z)*o.l.z,rh=o.p.y-.16+Math.max(-9,Math.min(9,lat))*Math.sin(o.bank)-(m<7.5?.25:0);h=PR.h?PR.h(x,z,m,b,rh,h):lerp(rh,h,sm(11,d.fondu||62,m))}else if(PR.h)h=PR.h(x,z,1e9,-1,0,h);hs[j*(Q+1)+i]=h;ds[j*(Q+1)+i]=b<0?99:m}
+  const base=(x,z)=>{const h=d.h(x,z,n),[A,w,f]=d.collines||[0];if(!A)return h;const q=n(x/w+31,z/w+17),r=1-Math.abs(n(x/w*.6+5,z/w*.6+71)*2-1);return h+A*((q-.42)*1.5+r*r*.9)*(f?.(x,z)??1)};
+  // sous un pont, le terrain se creuse en vallon : il ne touche jamais le tablier
+  const vide=new Float32Array(N);for(let i=0;i<N;i++)if(c.pont[i]){let e=0;while(e<16&&c.pont[nx(i,e)]&&c.pont[nx(i,-e)])e++;vide[i]=.4+Math.min(5.5,e*step*.32)}
+  const creux=(x,z,h)=>{const[b,m]=near0(x,z,2,i=>c.pont[i]);return b<0||m>34?h:Math.min(h,S[b].p.y-vide[b]+sm(HALF+4,34,m)*16)};
+  if(!d.vide)for(let j=0;j<=Q;j++)for(let i=0;i<=Q;i++){const x=-SZ/2+i*st,z=-SZ/2+j*st;let h=base(x,z);const[b,m]=nearT(x,z,4);if(b>=0){const o=S[b],lat=(x-o.p.x)*o.l.x+(z-o.p.z)*o.l.z,rh=o.p.y-.16+Math.max(-9,Math.min(9,lat))*Math.sin(o.bank)-(m<7.5?.25:0);h=PR.h?PR.h(x,z,m,b,rh,h):lerp(rh,h,sm(11,d.fondu||62,m))}else if(PR.h)h=PR.h(x,z,1e9,-1,0,h);{const y=creux(x,z,h);if(y<h){const[g,m]=nearT(x,z,2);h=g<0?y:lerp(h,y,sm(HALF+1.5,HALF+12,m))}}hs[j*(Q+1)+i]=h;ds[j*(Q+1)+i]=b<0?99:m}
   const hAt=c.hAt=d.vide?()=>-999:(x,z)=>{const u=Math.min(Q-.001,Math.max(0,(x+SZ/2)/st)),v=Math.min(Q-.001,Math.max(0,(z+SZ/2)/st)),i=u|0,j=v|0,a=u-i,b=v-j,W=Q+1,k=j*W+i;return a+b<1?hs[k]+(hs[k+1]-hs[k])*a+(hs[k+W]-hs[k])*b:hs[k+W+1]+(hs[k+W]-hs[k+W+1])*(1-a)+(hs[k+1]-hs[k+W+1])*(1-b)};
   const tg=new T.BufferGeometry(),pos=new Float32Array((Q+1)**2*3),idx=[];for(let j=0;j<=Q;j++)for(let i=0;i<=Q;i++){const k=j*(Q+1)+i;pos.set([-SZ/2+i*st,hs[k],-SZ/2+j*st],k*3);if(i<Q&&j<Q)idx.push(k,k+Q+1,k+1,k+1,k+Q+1,k+Q+2)}
   tg.setAttribute('position',new T.BufferAttribute(pos,3));tg.setAttribute('rd',new T.BufferAttribute(ds,1));tg.setIndex(idx);tg.computeVertexNormals();
@@ -85,7 +90,7 @@ export async function buildTrack(id,opt={}){
       c=mix(c,vec3(.93,.95,1.),smoothstep(snow,snow+26.,vW.y+m1*40.)*(1.-smoothstep(.3,.5,sl)));
       diffuseColor.rgb*=c;`)};
   if(X)c.fx(tm,'sol');if(TK){tm.color.set(0x5a5668);wet(lit(tm,LM,1.6),MI,d.blanc?.12:.5)}
-  const terr=new T.Mesh(tg,tm);terr.receiveShadow=true;if(!d.vide)G.add(terr);
+  const terr=new T.Mesh(tg,tm);terr.userData.mou=1;terr.receiveShadow=true;if(!d.vide)G.add(terr);
   // ---- rubans : route, bas-côtés, bordures
   const v3=a=>`vec3(${a.map(q=>q.toFixed(3)).join()})`,D=d.route,RT=D&&(D.code||`vec3 a=texture2D(tA,vec2(x,y)*${(D.k||.24).toFixed(3)}).rgb,b=texture2D(tA,vec2(x*.05+.2,y*.013)).rgb;vec3 c=a*mix(1.,dot(b,vec3(.7)),.55)*${v3(D.teinte||[1,1,1])};
      float rub=exp(-pow((ax-1.3)/.6,2.));c*=1.-${(D.trace??.16).toFixed(2)}*rub*(.6+.8*b.g);${D.sol||''}
@@ -106,20 +111,20 @@ export async function buildTrack(id,opt={}){
   const rm=route(),PRF=[[HALF+.3,0],[0,.03],[-HALF-.3,0]],road=new T.Mesh(ribbon(PRF,0,M,[1,.5,0],1,1),rm);road.receiveShadow=true;G.add(road);
   if(BR.length){const m=route();m.polygonOffset=true;m.polygonOffsetFactor=1.5;m.polygonOffsetUnits=3;const r=new T.Mesh(T.mergeGeometries(BR.map(b=>ribbon(PRF.map(([l,h])=>[l,h-.008]),b.of,b.of+b.nb,[1,.5,0],1,1))),m);r.receiveShadow=true;G.add(r)}
   const sd_=TK||d.plat?-.03:-.42,cont=run(i=>!span[i]),SHG=cont.flatMap(([a,b])=>[ribbon([[HALF+4.2,sd_],[HALF+.28,-.01]],a,b),ribbon([[-HALF-.28,-.01],[-HALF-4.2,sd_]],a,b)]);
-  if(!d.vide){const sh=new T.Mesh(T.mergeGeometries(SHG),new T.MeshStandardMaterial({map:tV.clone(),roughness:1,color:d.bordC||0xb4ab97,side:T.DoubleSide}));sh.material.map.repeat.set(1.5,.35);sh.receiveShadow=true;if(X)c.fx(sh.material,'bord');if(TK){sh.material.color.set(0x4c4858);wet(lit(sh.material,LM,1.8),MI,d.blanc?.12:.6)}G.add(sh)}
+  if(!d.vide){const sh=new T.Mesh(T.mergeGeometries(SHG),new T.MeshStandardMaterial({map:tV.clone(),roughness:1,color:d.bordC||0xb4ab97,side:T.DoubleSide}));sh.material.map.repeat.set(1.5,.35);sh.receiveShadow=true;sh.userData.mou=1;if(X)c.fx(sh.material,'bord');if(TK){sh.material.color.set(0x4c4858);wet(lit(sh.material,LM,1.8),MI,d.blanc?.12:.6)}G.add(sh)}
   // vibreurs rouges et blancs dans les virages serrés
   const kc=document.createElement('canvas');kc.width=8;kc.height=64;const kx=kc.getContext('2d');kx.fillStyle='#e9e6df';kx.fillRect(0,0,8,64);kx.fillStyle=d.vibreur||'#b3191f';kx.fillRect(0,0,8,32);const kt=new T.CanvasTexture(kc);kt.wrapS=kt.wrapT=T.RepeatWrapping;kt.colorSpace=T.SRGBColorSpace;kt.anisotropy=8;
   const KG=[];for(const[a,b]of run(i=>d.vibreurs===2||Math.max(...[-6,0,6].map(j=>Math.abs(S[(i+j+N)%N].k)))>.014)){KG.push(ribbon([[HALF+1.15,.0],[HALF+.6,.09],[HALF+.02,.025]],a,b,null,.42),ribbon([[-HALF-.02,.025],[-HALF-.6,.09],[-HALF-1.15,0]],a,b,null,.42))}
-  if(KG.length&&d.vibreurs!==0){const k=new T.Mesh(T.mergeGeometries(KG),new T.MeshStandardMaterial({map:kt,roughness:TK?.35:.7,side:T.DoubleSide}));if(TK)lit(k.material,LM,1.5,0,.1);if(X)c.fx(k.material,'vibreur');k.receiveShadow=true;G.add(k)}
+  if(KG.length&&d.vibreurs!==0){const k=new T.Mesh(T.mergeGeometries(KG),new T.MeshStandardMaterial({map:kt,roughness:TK?.35:.7,side:T.DoubleSide}));k.userData.mou=1;if(TK)lit(k.material,LM,1.5,0,.1);if(X)c.fx(k.material,'vibreur');k.receiveShadow=true;G.add(k)}
   // glissières : extérieur des virages et bords de ravin
-  const GG=[],posts=[];if(d.rails!==0)for(const sd of[1,-1]){for(const[a,b]of run(i=>{const o=S[i],e=at(i,sd*(HALF+22));return span[i]?0:hAt(e[0],e[2])<o.p.y-3.5||Math.max(...[-10,-5,0,5,10].map(j=>-S[(i+j+N)%N].k*sd))>.011})){const L=sd*RL,y=-.42;GG.push(ribbon([[L,y+.84],[L-sd*.07,y+.78],[L-sd*.01,y+.68],[L-sd*.07,y+.58],[L,y+.52]],a,b));for(let i=a;i<=b;i+=2)posts.push([i%N,L+sd*.08,y]);for(let i=a;i<b;i++)rail[sd>0?0:1][i%N]=1}}
+  const GG=[],posts=[];if(d.rails!==0)for(const sd of[1,-1]){for(const[a,b]of run(i=>{const o=S[i],e=at(i,sd*(HALF+22));return span[i]?0:hAt(e[0],e[2])<o.p.y-3.5||Math.max(...[-10,-5,0,5,10].map(j=>-S[(i+j+N)%N].k*sd))>.011})){const L=sd*RL,y=-.42;GG.push(ribbon([[L,y+.84],[L-sd*.07,y+.78],[L-sd*.01,y+.68],[L-sd*.07,y+.58],[L,y+.52]],a,b));for(let i=a;i<=b;i+=2){const p=at(i%N,L+sd*.08,y);if(!gene(p[0],p[2],.5,p[1]))posts.push([i%N,L+sd*.08,y])};for(let i=a;i<b;i++)rail[sd>0?0:1][i%N]=1}}
   if(GG.length&&!NT&&d.rails!==2){const m=new T.Mesh(T.mergeGeometries(GG),new T.MeshStandardMaterial({color:d.railC||0xb4b8ba,metalness:.8,roughness:.42,side:T.DoubleSide}));m.castShadow=m.receiveShadow=true;G.add(m);
     const pm=new T.InstancedMesh(new T.BoxGeometry(.09,1.1,.12).translate(0,.25,0),new T.MeshStandardMaterial({color:0x8b8e90,metalness:.7,roughness:.5}),posts.length),o=new T.Object3D();posts.forEach(([i,l,y],q)=>{const p=at(i,l,y);o.position.set(...p);o.rotation.y=Math.atan2(S[i].t.x,S[i].t.z);o.updateMatrix();pm.setMatrixAt(q,o.matrix)});pm.castShadow=true;G.add(pm)}
   // chevrons des virages serrés
   const cv=document.createElement('canvas');cv.width=128;cv.height=128;const cx=cv.getContext('2d');cx.fillStyle=d.chev?.[0]||(NT?'#1c0838':'#14365f');cx.fillRect(0,0,128,128);cx.fillStyle=d.chev?.[1]||(NT?'#ff5fd8':'#f4f4ef');cx.beginPath();cx.moveTo(28,12);cx.lineTo(66,12);cx.lineTo(106,64);cx.lineTo(66,116);cx.lineTo(28,116);cx.lineTo(68,64);cx.fill();const ct=new T.CanvasTexture(cv);ct.colorSpace=T.SRGBColorSpace;
   const sg=[];for(const[a,b]of run(i=>Math.abs(S[i].k)>.021))for(let i=a;i<b;i+=5)sg.push([i,S[i].k>0?-1:1]);
   const bm=NT?new T.MeshBasicMaterial({map:ct,color:0xffffff}):new T.MeshStandardMaterial({map:ct,roughness:.5}),bk=new T.MeshStandardMaterial({color:0x777b7e,roughness:.5});
-  for(const[i,sd]of sg){if(span[i])continue;const e=at(i,sd*(HALF+(d.chevL||(TK?4:5.6))),TK?2:d.chevY??-.4),g=new T.Mesh(new T.BoxGeometry(1.1,1.1,.05),[bk,bk,bk,bk,bm,bk]);g.position.set(e[0],e[1]+1.35,e[2]);const o=S[(i-7+N)%N].p;g.lookAt(o.x,g.position.y,o.z);if(sd<0)g.rotateZ(Math.PI);g.castShadow=true;G.add(g);const q=new T.Mesh(new T.CylinderGeometry(.04,.04,1.6,6),bk);q.position.set(e[0],e[1]+.5,e[2]);G.add(q)}
+  for(const[i,sd]of sg){if(span[i])continue;const e=at(i,sd*(HALF+(d.chevL||(TK?4:5.6))),TK?2:d.chevY??-.4);if(gene(e[0],e[2],1.3,e[1]))continue;const g=new T.Mesh(new T.BoxGeometry(1.1,1.1,.05),[bk,bk,bk,bk,bm,bk]);g.position.set(e[0],e[1]+1.35,e[2]);const o=S[(i-7+N)%N].p;g.lookAt(o.x,g.position.y,o.z);if(sd<0)g.rotateZ(Math.PI);g.castShadow=true;G.add(g);const q=new T.Mesh(new T.CylinderGeometry(.04,.04,1.6,6),bk);q.position.set(e[0],e[1]+.5,e[2]);G.add(q)}
   await ouvrages(c,{sig:d.br,lit,LM});
   // portique de départ et panneaux
   const sign=(txt,w,h,bg,fg)=>{const c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,1024,c.height);x.fillStyle=fg;let z=c.height*.62;x.font=`italic 800 ${z}px "Saira Condensed",sans-serif`;const q=x.measureText(txt).width;if(q>940){z*=940/q;x.font=`italic 800 ${z}px "Saira Condensed",sans-serif`}x.textAlign='center';x.textBaseline='middle';x.fillText(txt,512,c.height*.54);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return d.lm?new T.MeshBasicMaterial({map:t}):new T.MeshStandardMaterial({map:t,roughness:.55})};
@@ -127,7 +132,7 @@ export async function buildTrack(id,opt={}){
     for(const s of[-1,1])for(let i=0;i<8;i++)for(const z of[-.3,.3]){const p=new T.Mesh(new T.CylinderGeometry(.035,.035,1.05,6),mt);p.position.set(s*W,.3+i*.86,z);p.rotation.z=i%2?.75:-.75;g.add(p)}
     const f=sign('DÉPART  •  ARRIVÉE',W*2+1,1.5,pq.bg||'#d11b52',pq.fg||'#ffffff'),p=new T.Mesh(new T.BoxGeometry(W*2+1,1.5,.7),[mt,mt,mt,mt,f,f]);p.position.y=6.4;g.add(p);const o=S[0];g.position.copy(o.p);g.rotation.y=Math.atan2(o.t.x,o.t.z);g.traverse(m=>m.castShadow=!!m.isMesh);G.add(g)}
   const AD=[['TURBO','#1b1b1f','#ffd21f'],['PLEINS GAZ','#ffffff','#d11b52'],['GARAGE 3D','#1450c8','#ffffff'],['DRIFT','#ff7a1a','#1b1b1f']];
-  {const straights=NT||X?[]:run(i=>Math.abs(S[i].k)<.004);let q=0;for(const[a,b]of straights)for(let i=a+8;i<b-8;i+=26){const sd=q%2?1:-1,e=at(i,sd*(HALF+7.2),-.45),A=AD[q%4],f=sign(A[0],7,1.3,A[1],A[2]),m=new T.Mesh(new T.BoxGeometry(7,1.3,.16),[bk,bk,bk,bk,f,f]);m.position.set(e[0],Math.max(e[1],hAt(e[0],e[2]))+.8,e[2]);m.rotation.y=Math.atan2(S[i].l.x*-sd,S[i].l.z*-sd)-sd*.35;m.castShadow=true;G.add(m);if(++q>13)break}}
+  {const straights=NT||X?[]:run(i=>Math.abs(S[i].k)<.004);let q=0;for(const[a,b]of straights)for(let i=a+8;i<b-8;i+=26){const sd=q%2?1:-1,e=at(i,sd*(HALF+7.2),-.45);if(gene(e[0],e[2],4.2,e[1])){q++;continue}const A=AD[q%4],f=sign(A[0],7,1.3,A[1],A[2]),m=new T.Mesh(new T.BoxGeometry(7,1.3,.16),[bk,bk,bk,bk,f,f]);m.position.set(e[0],Math.max(e[1],hAt(e[0],e[2]))+.8,e[2]);m.rotation.y=Math.atan2(S[i].l.x*-sd,S[i].l.z*-sd)-sd*.35;m.castShadow=true;G.add(m);if(++q>13)break}}
   // ---- végétation et rochers
   const O=new T.Object3D(),spots=(n,min,max,ok)=>{const L=[];let g=0;while(L.length<n&&g++<n*30){const o=S[Math.floor(rnd()*N)],sd=rnd()<.5?-1:1,l=sd*(min+(max-min)*rnd()**1.7),x=o.p.x+o.l.x*l,z=o.p.z+o.l.z*l;if(Math.abs(x)>SZ/2-9||Math.abs(z)>SZ/2-9)continue;const[,m]=near(x,z,4);if(m<min)continue;const y=hAt(x,z),sl=Math.hypot(hAt(x+2,z)-y,hAt(x,z+2)-y)/2;if(ok(y,sl))L.push([x,y,z])}return L};
   const inst=(g,m,L,f,cast=true)=>{if(!g||!L.length)return;const I=new T.InstancedMesh(g,m,L.length);L.forEach((p,i)=>{O.position.set(...p);O.rotation.set(0,(p[0]*13.7+p[2]*7.1)%6.28,0);const s=f(i,p);O.scale.set(s[0],s[1],s[2]??s[0]);if(s[3])O.rotation.set(s[3],s[4],s[5]);O.updateMatrix();I.setMatrixAt(i,O.matrix);const v=.8+.35*((Math.abs(p[0]*3.3+p[2]*1.7))%1);I.setColorAt(i,new T.Color(v,v*(.95+.1*((p[2]*9.1)%1)),v))});I.castShadow=cast;I.receiveShadow=true;I.computeBoundingSphere();G.add(I)};
@@ -161,4 +166,5 @@ export async function buildTrack(id,opt={}){
     for(let j=0;j<=b.nb;j++)if(j<=b.za)ou(b.of+j,b.s0?0:1);else if(j>=b.zb)ou(b.of+j,b.s1?0:1);
     // juste après la séparation : chacun reste de son côté
     for(const[j0,sg,q]of[[b.za,1,b.s0],[b.zb,-1,b.s1]])for(let e=0;e<45;e++){const j=j0+e*sg;if(j<=0||j>=b.nb)break;const p=S[b.of+j].p,[mi,m]=near0(p.x,p.z,2,i=>i<M);if(mi<0||Math.abs(S[mi].p.y-p.y)>4)continue;const v=Math.max(HALF+.8,m/2);if(e){lim[q?0:1][b.of+j]=Math.min(lim[q?0:1][b.of+j],v);if(!(ext[q][mi]>0))lim[q][mi]=Math.min(lim[q][mi],v)}}}
-  return{id,def:d,group:G,S,N,M,BR,nx,at0,lnk,ext,dead,step,len,sun,light,lim,monde:JG,meteo:MT,time,LM,hemi,sky:sk,at,ground,rail,RL,hAt,dispose(){MI?.rt.dispose();LM?.t.dispose();G.traverse(o=>{o.geometry?.dispose();for(const m of[].concat(o.material||[])){if(m.map&&m.map.isCanvasTexture)m.map.dispose();m.dispose()}})}}}
+  const K={id,def:d,group:G,span,HALF,S,N,M,BR,nx,at0,lnk,ext,dead,step,len,sun,light,lim,monde:JG,meteo:MT,time,LM,hemi,sky:sk,at,ground,rail,RL,hAt,dispose(){MI?.rt.dispose();LM?.t.dispose();G.traverse(o=>{o.geometry?.dispose();for(const m of[].concat(o.material||[])){if(m.map&&m.map.isCanvasTexture)m.map.dispose();m.dispose()}})}};
+  K.solide=collisions(K,d.flat||d.plat,globalThis.__audit);return K}

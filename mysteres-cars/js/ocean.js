@@ -5,7 +5,7 @@ import {V,PI,lerp,clamp,sm,lin,box,cyl,bar,plank,loft,uvw,uvs,geo,rockGeo,paint,
 export const def={name:'Le Tunnel de l\'océan',info:'Verrière au milieu du récif, grand siphon',laps:2,seed:83,flat:1,plat:1,SZ:1000,Q:[180,220],env:1,ground:'plage',rock:'roche',bord:'plage',rk:'.09',sun:[.3,.9,-.28],sunC:0xd8f6ff,sunI:2.6,top:0x0a5a96,hor:0x0f6f9c,hemi:[0xa8e6ff,0x3f8a9c,1.9],fog:.0105,cloud:0,
   vibreurs:2,vibreur:'#d8788a',rails:0,portique:0,monts:0,chev:['#c2606e','#fff0ea'],chevL:2.1,chevY:.4,poussiere:0xd8d2b0,bordC:0xe8e4cc,ilot:['#d6cfae','#d8788a'],
   pts:[[-222,-62,9],[-232,48,10],[-164,122,10],[-72,112,11],[-12,52,10.5],[68,40,9.5],[122,112,8.5],[202,132,8.5],[262,52,9.5],[222,-50,10.5],[142,-90,10.5],[92,-172,9],[0,-182,8],[-50,-112,8.5],[-130,-162,8.5]],
-  h:(x,z,n)=>5.5+n(x/52,z/52)*9+(n(x/17,z/17)-.5)*2.4,fondu:26,trees:[],tint:[1,1,1],route:{map:'route',teinte:[1.5,1.5,1.55],trace:.24,tirets:[1.0,.42,.46]},
+  h:(x,z,n)=>5.5+n(x/52,z/52)*9+(n(x/17,z/17)-.5)*2.4,fondu:26,collines:[8,42],trees:[],tint:[1,1,1],route:{map:'route',teinte:[1.5,1.5,1.55],trace:.24,tirets:[1.0,.42,.46]},
   glsl:'c=mix(mix(texture2D(tV,p*.13).rgb,texture2D(tV,p*.031).rgb,.4)*vec3(.98,1.,.92),r*vec3(.62,.72,.66),smoothstep(.2,.4,sl+m2*.12));'};
 const CAUS=NOISE+'float cau(vec2 p,float t){float a=0.;mat2 m=mat2(.8,.6,-.6,.8);for(int i=0;i<2;i++){vec2 q=p+vec2(nN(p*.7+t*.35),nN(p*.7-t*.3+7.))*1.7;float v=abs(nN(q)*2.-1.);a+=pow(1.-v,7.);p=m*p*1.63+3.1;t*=1.2;}return a*.55;}\n';
 /** reflets dansants de la surface sur le sable et la route */

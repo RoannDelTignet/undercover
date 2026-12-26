@@ -12,6 +12,14 @@ export function tracer(d,HALF){
     const o=new T.CatmullRomCurve3(P,ferme,'centripetal');o.arcLengthDivisions=6000;return o};
   const cur0=new T.CatmullRomCurve3(d.pts.map(V3),true,'centripetal');cur0.arcLengthDivisions=5000;const cur=doux(cur0,true,d.R||20);const len=cur.getLength(),M=Math.round(len/2),step=len/M,S=[];
   for(let i=0;i<M;i++){const p=cur.getPointAt(i/M),t=cur.getTangentAt(i/M);S.push({p,t,l:flat(t),k:0,m:i*step,b:-1})}
+  // bosses et creux : la route ondule au-dessus du tracé (jamais en dessous), sauf au départ et là où deux voies se croisent
+  const lignes=(d.br||[]).map(b=>{const P=[d.pts[b.de],...b.pts,d.pts[b.a]],Q=[];for(let i=1;i<P.length;i++)for(let t=0;t<1;t+=.05)Q.push([0,1,2].map(k=>lerp(P[i-1][k],P[i][k],t)));return Q});
+  const onde=(L,A,gene,calme,ph)=>{const n=L.length,W=n*step,h=[190,112,68].map(w=>Math.max(1,Math.round(W/w))),q=Math.round(26/step);let m=L.map((o,i)=>calme(i)||gene(o.p,i)?0:1);
+    for(let r=0;r<3;r++){const P=[0];for(let i=0;i<3*n;i++)P.push(P[i]+m[i%n]);m=m.map((_,i)=>(P[n+i+q+1]-P[n+i-q])/(2*q+1))}
+    L.forEach((o,i)=>{const a=i/n*Math.PI*2,w=.5*Math.sin(a*h[0]+ph)+.33*Math.sin(a*h[1]+ph*2.3+1)+.17*Math.sin(a*h[2]+ph*3.1);o.p.y+=A*(1+w)*m[i]*m[i]});
+    };
+  const tangentes=(L,ix)=>{const Y=L.map(o=>o.p.clone());L.forEach((o,i)=>{o.t=Y[ix(i+1)].clone().sub(Y[ix(i-1)]).normalize();o.l=flat(o.t)})};
+  if(d.bosses){onde(S,d.bosses,(p,i)=>{for(let j=0;j<M;j+=2){const e=Math.min(Math.abs(i-j),M-Math.abs(i-j));if(e>14&&Math.abs(S[j].p.y-p.y)>2.5&&Math.hypot(S[j].p.x-p.x,S[j].p.z-p.z)<24)return true}return lignes.some(Q=>Q.some(q=>Math.abs(q[2]-p.y)>4&&Math.hypot(q[0]-p.x,q[1]-p.z)<22))},i=>i<22||i>M-24,d.pts.length);tangentes(S,i=>(i+M)%M)}
   const courbure=(L,ix)=>{const n=L.length;L.forEach((o,i)=>{const a=L[ix(i-3)].t,b=L[ix(i+3)].t;o.k=Math.atan2(a.z*b.x-a.x*b.z,a.x*b.x+a.z*b.z)/(6*step)});for(let q=0;q<2;q++){const k=L.map((_,i)=>{let s=0;for(let j=-4;j<=4;j++)s+=L[ix(i+j)].k;return s/9});L.forEach((o,i)=>o.k=k[i])}},
     devers=o=>{o.bank=d.flat?0:Math.max(-(d.bank||.09),Math.min(d.bank||.09,-o.k*(d.bank?5:3)))};
   courbure(S,i=>(i+M)%M);S.forEach(devers);
@@ -31,6 +39,7 @@ export function tracer(d,HALF){
     const s0=pose(Za,1),s1=pose(Zb,-1),R=16;
     const da=L[za].y0-L[za].p.y,db=L[zb].y0-L[zb].p.y,ba=L[za].bank-0,bb=L[zb].bank,sm=x=>x*x*(3-2*x);
     L.forEach((o,j)=>{if(j<=za||j>=zb)o.p.y=o.y0;else{const a=Math.max(0,1-(j-za)/R),e=Math.max(0,1-(zb-j)/R);o.p.y+=da*sm(a)+db*sm(e);o.bank=o.bank*(1-sm(a))*(1-sm(e))+ba*sm(a)+bb*sm(e)}});
+    if(d.bosses)onde(L,d.bosses*.8,p=>S.some(o=>Math.abs(o.p.y-p.y)>2.5&&Math.hypot(o.p.x-p.x,o.p.z-p.z)<24),j=>j<za+22||j>zb-22,BR.length+2);
     L.forEach((o,j)=>{const a=L[Math.max(0,j-1)].p,e=L[Math.min(nb,j+1)].p;o.t=e.clone().sub(a).normalize();o.l=flat(o.t);o.pont=!!b.pont;o.tun=!!b.tunnel&&j>za+7&&j<zb-7});
     BR.push({i0,i1,span,nb,za,zb,s0,s1,Lb,L,Lm:span*step,def:b,nom:b.nom})}
   // bord extérieur : tient compte de l'angle entre les deux voies
