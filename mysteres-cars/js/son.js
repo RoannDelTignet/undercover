@@ -1,7 +1,7 @@
 // Sons fabriqués à la volée : moteur, pneus, vent, déclics du garage
 let C,M,eng,on=true;
-// iPhone et iPad : la musique s'entend même quand le bouton silencieux est mis
-try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+// iPhone et iPad : tous les sons se taisent quand le bouton silencieux est mis
+try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
 export const setSound=v=>{on=v;if(M)M.gain.value=v?.55:0};
 export function wake(){if(C){if(C.state!=='running')C.resume()?.catch?.(()=>{});return}const A=self.AudioContext||self.webkitAudioContext;if(!A)return;try{C=new A();M=C.createGain();M.gain.value=on?.55:0;M.connect(C.destination)}catch(e){C=null}}
 let nb;const noise=()=>{if(!nb){nb=C.createBuffer(1,C.sampleRate*2,C.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}const s=C.createBufferSource();s.buffer=nb;s.loop=true;return s};
