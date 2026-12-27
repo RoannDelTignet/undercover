@@ -8,7 +8,7 @@ const fmt=t=>{t=Math.max(0,t);const m=Math.floor(t/60),s=t-m*60;return`${m}:${s<
 /** portrait rond qui flotte au-dessus d'une rivale */
 const pastille=k=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const i=new Image();i.onload=()=>{x.beginPath();x.arc(64,64,62,0,7);x.fillStyle=PILOTES[k].c;x.fill();x.beginPath();x.arc(64,64,54,0,7);x.clip();x.drawImage(i,8,8,112,112);t.needsUpdate=true};i.src=`tex/tete-${k}.jpg`;
   const s=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthWrite:false,fog:false,toneMapped:false}));s.renderOrder=5;return s};
-export async function createRace(R,{track:id,cfg,pilote='plage',level='normal',low,hud,onEnd,laps=2,amb:ab=0}){
+export async function createRace(R,{track:id,cfg,pilote='plage',level='normal',low,hud,onEnd,laps=2,amb:ab=0,chez=false}){
   const K=await buildTrack(id,{low,amb:ab}),scene=new T.Scene(),{S,N,M,BR,nx,at0,step,len}=K,GR=K.def.grip||1;scene.add(K.group);scene.fog=new T.FogExp2(K.def.hor,K.def.fog);
   const cam=new T.PerspectiveCamera(62,1,.25,2600);
   // reflets : le vrai décor vu depuis la ligne de départ
@@ -21,6 +21,8 @@ export async function createRace(R,{track:id,cfg,pilote='plage',level='normal',l
   const me={...mk(cfg,false),p:pilote,n:'Toi',v:0,yaw:0,slip:0,lat:-2.4,pr:0,steer:0,me:true},cars=[me];
   // les six autres pilotes sont les rivales, dans un ordre de force tiré au sort à chaque course
   const rivales=Object.keys(PILOTES).filter(k=>k!==pilote);for(let i=rivales.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rivales[i],rivales[j]]=[rivales[j],rivales[i]]}
+  // au Grand Prix, la pilote du circuit court chez elle : c'est la plus forte
+  if(chez&&rivales.includes(id))rivales.unshift(rivales.splice(rivales.indexOf(id),1)[0]);
   rivales.forEach((k,i)=>{const r=PILOTES[k],c={...mk(adapte(r.auto),true),p:k,n:r.n,ch:r.ch,v:0,lat:0,k:LEVELS[level][1]*(K.def.pace||1)*(1-.022*i)};c.tag=pastille(k);scene.add(c.tag);cars.push(c)});
   // chacune au volant de sa voiture
   for(const c of cars){c.pil=asseoir(c.p,c.car.userData.cfg.body);if(c.pil)c.m.add(c.pil)}

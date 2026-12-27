@@ -38,13 +38,17 @@
  <div class="bas"><small><b id="parcn"></b>. Chaque changement est gardé tout seul.</small><button id="copie" class="go">Copier ma voiture</button></div>
 </div></section>
 <section id="pick" class="sheet" hidden><div>
- <div class="top"><h2>Choisis ton circuit</h2><button id="pic" aria-haspopup="dialog"></button><button id="pickx" class="ic" aria-label="Fermer">×</button></div>
+ <div class="top"><h2 id="pickt">Choisis ton circuit</h2><div class="seg" id="mode" role="group" aria-label="Type de course"><button data-m="solo">Une course</button><button data-m="gp">Grand Prix</button></div><button id="pic" aria-haspopup="dialog"></button><button id="pickx" class="ic" aria-label="Fermer">×</button></div>
  <div id="tracks"></div>
- <div class="bot"><div class="opt"><span>Ambiance</span><div class="seg" id="amb"></div></div><div class="opt"><span>Tours</span><div class="seg" id="laps"></div></div><div class="opt"><span>Niveau</span><div class="seg" id="lev"></div></div><button id="start" class="go">Départ</button></div>
+ <div class="bot"><div id="gpi" hidden></div><div class="opt" id="oa"><span>Ambiance</span><div class="seg" id="amb"></div></div><div class="opt" id="ot"><span>Tours</span><div class="seg" id="laps"></div></div><div class="opt" id="on"><span>Niveau</span><div class="seg" id="lev"></div></div><button id="gpx" hidden></button><button id="start" class="go">Départ</button></div>
 </div></section>
 <section id="pil" class="sheet" hidden><div>
  <div class="top"><h2>Choisis ta pilote</h2><button id="pilx" class="ic" aria-label="Fermer">×</button></div>
  <div class="pil"><img id="pilg" alt=""><div><h3 id="piln"></h3><b id="pilt"></b><p id="pilp"></p><div id="pilf" role="group" aria-label="Les sept pilotes"></div></div><button id="pilok" class="go"></button></div>
+</div></section>
+<section id="podium" class="sheet" hidden><div>
+ <div id="conf" aria-hidden="true"></div><h2 id="pot"></h2><p id="pop"></p><div id="pos"></div><ol id="por" start="4" aria-label="Suite du classement"></ol>
+ <div class="pob"><button id="po2">Retour au garage</button><button id="po1" class="go">Nouveau Grand Prix</button></div>
 </div></section>
 <section id="race" hidden>
  <div id="hud"><div class="pos"><b id="hp">7</b><span>sur 7</span></div><div class="tm"><b id="ht">0:00,00</b><span id="hl">Tour 1 sur 2</span></div><div id="hr" aria-hidden="true"></div></div>
