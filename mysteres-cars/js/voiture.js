@@ -3,7 +3,7 @@ import * as T from './three.js';
 let IDX,BUF;const cache=new Map();
 export async function loadParts(url,onp){
   const r=await fetch(url);if(!r.ok)throw Error('pieces '+r.status);
-  let b;if(r.body&&onp){const rd=r.body.getReader(),c=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);n+=value.length;onp(Math.min(1,n/9.06e6))}b=new Uint8Array(n);let o=0;for(const x of c){b.set(x,o);o+=x.length}b=b.buffer}else b=await r.arrayBuffer();
+  let b;if(r.body&&onp){const rd=r.body.getReader(),c=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);n+=value.length;onp(Math.min(1,n/9.03e6))}b=new Uint8Array(n);let o=0;for(const x of c){b.set(x,o);o+=x.length}b=b.buffer}else b=await r.arrayBuffer();
   // le fichier est du texte (base64) pour rester lisible par lien public
   {const s=atob(JSON.parse(new TextDecoder().decode(b)).gz),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);b=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
   const h=new DataView(b).getUint32(0,true);IDX=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,h)));BUF=b.slice(4+h);
@@ -87,7 +87,7 @@ export function adapt(cfg){const L=[];for(const k in FITS[cfg.body]||{})if(!fits
 export const DEF={body:'supercar',mot:'moteur2',jante:'jante1',pneu:'pneu1',aileron:'',avant:'',capot:'',toit:'',echap:'echap1',ailes:'',
   c1:'#d5122a',f1:'metal',c2:'#17181b',f2:'satin',motif:'uni',cj:'#c9ccd1',fj:'metal',cp:'#141415',ce:'#e8b500',cs:'#8c1522',cv:'#20262c',ca:'#17181b',name:'Éclair'};
 function mats(c,ht){const k=shared();return{...k,p1:paint(c.c1,c.f1,c.c2,c.motif,ht),p2:paint(c.c2,c.f2),wing:paint(c.ca,c.f1),rim:paint(c.cj,c.fj,0,'uni',1,0),tire:std({color:c.cp,roughness:.86}),cal:std({color:c.ce,roughness:.3,metalness:.2}),seat:std({color:c.cs,roughness:.6,vertexColors:true,side:T.DoubleSide}),
-  glass:new T.MeshPhysicalMaterial({color:c.cv,roughness:.02,metalness:0,transparent:true,opacity:.62,clearcoat:1,clearcoatRoughness:.01,side:T.DoubleSide,depthWrite:false,envMapIntensity:1.3})}}
+  glass:new T.MeshPhysicalMaterial({color:c.cv,roughness:.02,metalness:0,transparent:true,opacity:.36,clearcoat:1,clearcoatRoughness:.01,side:T.DoubleSide,depthWrite:false,envMapIntensity:1.3})}}
 const plates={};
 function plateMat(n){n=n.toUpperCase().slice(0,22);if(plates[n])return plates[n];const c=document.createElement('canvas');c.width=512;c.height=122;const x=c.getContext('2d');x.fillStyle='#f3f3ee';x.fillRect(0,0,512,122);x.fillStyle='#1746a2';x.fillRect(0,0,38,122);x.fillRect(474,0,38,122);x.fillStyle='#15161a';let z=92;x.font=`700 ${z}px "Saira Condensed",sans-serif`;const w=x.measureText(n).width;if(w>410)z*=410/w;x.font=`700 ${z}px "Saira Condensed",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(n,256,66);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return plates[n]=std({map:t,roughness:.4})}
 const add=(g,name,b,bk,M,slot)=>{const base=name;if(IDX[name+'@'+bk])name+='@'+bk;for(const e of IDX[name]||[]){const m=new T.Mesh(geo(name,e,b,bk),M[e.m]||M.black);const tr=e.m==='glass'||e.m==='lens';m.castShadow=!tr;m.receiveShadow=!tr;m.renderOrder=tr?2:0;m.userData.m=e.m;m.userData.src=base;g.add(m)}g.name=slot;return g};

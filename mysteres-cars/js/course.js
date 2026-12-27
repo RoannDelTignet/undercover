@@ -1,6 +1,6 @@
 // La course : conduite, rivaux, caméra, effets
 import * as T from './three.js';
-import {buildCar,stats,DEF,adapt} from './voiture.js';import {buildTrack,HALF} from './circuit.js';import * as Son from './son.js';import {PILOTES} from './pilotes.js';
+import {buildCar,stats,DEF,adapt} from './voiture.js';import {buildTrack,HALF} from './circuit.js';import * as Son from './son.js';import {PILOTES} from './pilotes.js';import {asseoir} from './assise.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const LEVELS={facile:['Facile',.9],normal:['Normal',1.05],difficile:['Difficile',1.14]};
 const adapte=c=>{const o={...DEF,...c};adapt(o);return o};
@@ -22,6 +22,8 @@ export async function createRace(R,{track:id,cfg,pilote='plage',level='normal',l
   // les six autres pilotes sont les rivales, dans un ordre de force tiré au sort à chaque course
   const rivales=Object.keys(PILOTES).filter(k=>k!==pilote);for(let i=rivales.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rivales[i],rivales[j]]=[rivales[j],rivales[i]]}
   rivales.forEach((k,i)=>{const r=PILOTES[k],c={...mk(adapte(r.auto),true),p:k,n:r.n,ch:r.ch,v:0,lat:0,k:LEVELS[level][1]*(K.def.pace||1)*(1-.022*i)};c.tag=pastille(k);scene.add(c.tag);cars.push(c)});
+  // chacune au volant de sa voiture
+  for(const c of cars){c.pil=asseoir(c.p,c.car.userData.cfg.body);if(c.pil)c.m.add(c.pil)}
   if(K.monde?.reflect)for(const c of cars)c.g.traverse(o=>{if(!o.material?.map||o.material.map!==blobT)o.layers.enable(1)});
   // grille : le joueur part dernier
   cars.forEach((c,i)=>{const n=i||cars.length,s=2-8*n,l=n%2?-2.4:2.4;c.s=s-3;c.lat=l;const f=((c.s%len)+len)%len,q=Math.round(f/step)%M,o=S[q];const p=at0(q,l);c.x=p[0];c.z=p[2];c.h=Math.atan2(o.t.x,o.t.z);c.i=q;c.dist=c.s;c.latT=l});
@@ -40,7 +42,7 @@ export async function createRace(R,{track:id,cfg,pilote='plage',level='normal',l
     fw.set(s*2.8,a-b,k*2.8).normalize();rt.set(k*1.8,l-r,-s*1.8).normalize();n0.crossVectors(fw,rt).normalize();rt.crossVectors(n0,fw);mq.makeBasis(rt,n0,fw);
     const y=Math.max(q.y,(a+b)/2);c.y=c.y==null?y:lerp(c.y,y,1-Math.exp(-dt*26));c.g.position.set(c.x,c.y,c.z);const Q=new T.Quaternion().setFromRotationMatrix(mq);if(!c.q)c.q=Q.clone();c.q.slerp(Q,1-Math.exp(-dt*14));c.g.quaternion.copy(c.q);
     c.rl=lerp(c.rl||0,roll,1-Math.exp(-dt*7));c.pt=lerp(c.pt||0,pitch,1-Math.exp(-dt*6));if(c.m){c.m.rotation.set(c.pt,0,c.rl);c.m.position.y=.0}c.body.rotation.y=lerp(c.body.rotation.y,c.slip||0,1-Math.exp(-dt*9));
-    c.sp=(c.sp||0)+c.v*dt/c.r;for(const w of c.w){const u=w.userData;u.spin.rotation.x=c.sp*u.x;if(u.front)w.rotation.y=u.base+steer*.45}}
+    c.sp=(c.sp||0)+c.v*dt/c.r;for(const w of c.w){const u=w.userData;u.spin.rotation.x=c.sp*u.x;if(u.front)w.rotation.y=u.base+steer*.45}c.pil?.userData.vie(steer,dt)}
   const curv=S.map((_,i)=>{let s=0;for(let j=-3;j<14;j++)s+=S[nx(i,j)].k;return s/17});
   function drive(dt){const go=phase==='race';let sr=(input.l?1:0)-(input.r?1:0);if(input.ax!=null)sr=input.ax;
     const o=S[me.i],rh=Math.atan2(o.t.x,o.t.z),e=wrap(rh-me.h),g=P.grip*(me.off?.62:1);
@@ -92,8 +94,9 @@ export async function createRace(R,{track:id,cfg,pilote='plage',level='normal',l
       for(const c of cars)if(!c.me&&!c.fin&&c.dist>=len*laps)c.fin=time;
       hud.set({recul:input.b&&me.v<1.5||Math.abs(me.v)<1.5&&phase==='race',place:place(),rang:rang(),lap:clamp(last+1,1,laps),laps,time,v:Math.abs(me.v)*3.6,turbo:boost>0?boost/2.6:turbo,boost:boost>0,ready:turbo>=.33,wrong:wrong>.6})}
     camera(dt);
+    if(me.pil)me.pil.visible=view===0||phase==='intro'||phase==='end';
     // portraits des rivales : discrets de près, lisibles de loin
-    for(const c of cars)if(c.tag){const d=Math.hypot(c.x-camP.x,c.z-camP.z),z=clamp(.55+d*.016,.7,2.6);c.tag.position.set(c.x,(c.y||0)+2+z*.5,c.z);c.tag.scale.setScalar(z);c.tag.material.opacity=clamp((d-3)/3,0,1)*clamp((190-d)/50,0,1);c.tag.visible=c.tag.material.opacity>.02&&phase!=='intro'&&view===0||phase==='race'&&d>9&&d<190}
+    for(const c of cars)if(c.tag){const d=Math.hypot(c.x-camP.x,c.z-camP.z),z=clamp(.55+d*.016,.7,2.6);if(c.pil)c.pil.visible=d<70;c.tag.position.set(c.x,(c.y||0)+2+z*.5,c.z);c.tag.scale.setScalar(z);c.tag.material.opacity=clamp((d-3)/3,0,1)*clamp((190-d)/50,0,1);c.tag.visible=c.tag.material.opacity>.02&&phase!=='intro'&&view===0||phase==='race'&&d>9&&d<190}
     for(let i=0;i<PN;i++){const p=pd[i];if(p.t<1){p.t+=dt/(p.d?1.1:.8);pp[i*3]+=p.vx*dt;pp[i*3+1]+=p.vy*dt;pp[i*3+2]+=p.vz*dt;pa[i*2]=Math.max(0,1-p.t);pa[i*2+1]=p.d}else pp[i*3+1]=-999}pg.attributes.position.needsUpdate=pg.attributes.a.needsUpdate=true;
     Son.engine(phase==='count'?4.2+3.4*Math.sin(t*5.5):Math.abs(me.v),phase==='count'?(Math.cos(t*5.5)>0?1:0):me.a>1?1:me.a>-1&&me.v>3?.6:0,me.sk||0,me.off&&me.v>5);
     const br=input.b||me.a<-6;me.car.userData.mats.brk.emissiveIntensity=br?5:1.2;
@@ -105,4 +108,4 @@ export async function createRace(R,{track:id,cfg,pilote='plage',level='normal',l
     frame(dt){let d=Math.min(dt,.1);while(d>0){const q=Math.min(d,1/50);step1(q);d-=q}if(!this.nodraw){if(K.monde?.reflect)K.monde.reflect(R,scene,cam);R.render(scene,cam)}},size(w,h){W=w;H=h;cam.aspect=w/h;pm.material.uniforms.h.value=K.meteo.un.h.value=h*R.getPixelRatio()*.9;if(K.monde?.px)K.monde.px.value=h*R.getPixelRatio()*.83},
     vue(p,l,f=60){K.monde?.tick(.001,{x:p[0],y:p[1],z:p[2]},me);K.meteo.tick(.001,{x:p[0],y:p[1],z:p[2]},false);cam.position.set(...p);cam.fov=f;cam.updateProjectionMatrix();cam.lookAt(...l);K.sky.position.copy(cam.position);K.monde?.reflect?.(R,scene,cam);R.render(scene,cam)},
     test(o){Object.assign(this.input,o)},debug:()=>({phase,time,me:{d:me.dist,v:me.v,lat:me.lat,off:me.off},r:cars.slice(1).map(c=>[c.dist|0,c.v|0]),place:place(),best}),set auto(v){auto=v},
-    dispose(){Son.engineStop();Son.rainStop();Son.musicMode('garage');K.dispose();scene.environment?.dispose();pg.dispose();for(const c of cars){c.m?.children.forEach(m=>m.geometry.dispose());c.tag?.material.map.dispose();c.tag?.material.dispose()}}}}
+    dispose(){Son.engineStop();Son.rainStop();Son.musicMode('garage');K.dispose();scene.environment?.dispose();pg.dispose();for(const c of cars){c.m?.children.forEach(m=>m.geometry?.dispose());c.tag?.material.map.dispose();c.tag?.material.dispose()}}}}

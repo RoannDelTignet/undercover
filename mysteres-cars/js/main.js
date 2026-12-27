@@ -1,7 +1,7 @@
 // Garage, menus et liaison avec la course
 import * as T from './three.js';
 import {loadParts,buildCar,single,stats,STATS,BODIES,FINISH,MOTIFS,DEF,fits,adapt} from './voiture.js';
-import {TRACKS} from './circuit.js';import {AMB} from './ambiances.js';import {createRace,LEVELS,fmt} from './course.js';import * as Son from './son.js';import {PILOTES} from './pilotes.js';import {MUSIQUES} from './musiques.js';import {DECORS,CAM,buildDecor} from './decor.js';
+import {TRACKS} from './circuit.js';import {AMB} from './ambiances.js';import {createRace,LEVELS,fmt} from './course.js';import * as Son from './son.js';import {PILOTES} from './pilotes.js';import {chargerPilotes,asseoir} from './assise.js';import {MUSIQUES} from './musiques.js';import {DECORS,CAM,buildDecor} from './decor.js';
 const $=i=>document.getElementById(i),KEY='turbo3d',NEED=['body','jante','pneu','mot'],NOM='Mystère Concept Car',esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // ------------------------------------------------------------ sauvegarde
 // voiture de départ : la supercar complète, violette sur pneus noirs
@@ -40,17 +40,18 @@ const table=new T.Group();sc.add(table); // plateau : seul élément qui tourne,
 const sun=new T.DirectionalLight(0xffffff,1.5);sun.position.set(3.5,9,3);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,far:20});sun.shadow.radius=5;sun.shadow.normalBias=.03;sc.add(sun);
 const hemi=new T.HemisphereLight(0xffffff,0x888888,.6);sc.add(hemi);
 let decor=null;function setDecor(k){if(!DECORS[k])k='sakura';G.decor=k;if(decor){sc.remove(decor.group);if(decor.spin)table.remove(decor.spin);decor.dispose()}decor=buildDecor(k,R);sc.add(decor.group);if(decor.spin)table.add(decor.spin);sc.environment=decor.env;const dk=decor;dk.ready?.then(()=>{if(decor===dk)sc.environment=dk.env});const d=decor.def;sc.environmentIntensity=d.env;sc.background=new T.Color(d.bg);sun.color.set(d.sun[0]);sun.intensity=d.sun[1];hemi.color.set(d.hemi[0]);hemi.groundColor.set(d.hemi[1]);hemi.intensity=d.hemi[2];R.toneMappingExposure=d.exp;document.body.dataset.decor=k}
-let car=null,tw=[],race=null,paused=false,enCourse=false;
-let douce=false;function rebuild(anim){if(anim){douce=anim==='body';if(douce)Son.fee()}const c=me();if(car)table.remove(car);car=buildCar(c.cfg,{on:c.on});table.add(car);
+let car=null,assise=null,tw=[],race=null,paused=false,enCourse=false;
+let douce=false;function rebuild(anim){if(anim){douce=anim==='body';if(douce)Son.fee()}const c=me();if(car)table.remove(car);car=buildCar(c.cfg,{on:c.on});table.add(car);assise=c.on.includes('body')?asseoir(pil(),c.cfg.body):null;if(assise)car.add(assise);
   // sans roues, le châssis repose sur des chandelles
   const has=c.on.includes('pneu')||c.on.includes('jante');if(!has){const m=new T.MeshStandardMaterial({color:0xd11b52,roughness:.4,metalness:.3}),b=BODIES[c.cfg.body];for(const x of[-.72,.72])for(const z of[1.0,-.85]){const s=new T.Mesh(new T.CylinderGeometry(.05,.15,.2+b.lift*.9,4),m);s.position.set(x,.1+b.lift*.45,z);s.castShadow=true;car.add(s)}}
   tw=[];if(anim){const put=(o,x,y,z,d=0)=>tw.push({o,p:o.position.clone(),f:new T.Vector3(x,y,z),t:-d});const s=car.userData.slots;
     if(anim==='jante'||anim==='pneu')car.userData.wheels.forEach((w,i)=>put(w,w.userData.x*1.5,.25,0,i*.07));
     else if(anim==='body')s.body?.children.forEach(m=>{const n=m.userData.src;n==='avant'?put(m,0,.35,2,.05):/^arr/.test(n)||n==='couvre'?put(m,0,.35,-2,.12):/^por/.test(n)?put(m,0,1.4,0,.22):/^toit/.test(n)?put(m,0,1.7,0,.3):put(m,0,-.02,0)});
     else if(s[anim]){const D={mot:[0,1.6,-.4],aileron:[0,.9,-1.3],avant:[0,.2,1.5],capot:[0,1.3,.6],toit:[0,1.4,0],echap:[0,0,-1.4],ailes:[0,.6,0]}[anim];put(s[anim],...D)}
+    if(assise&&anim==='body')put(assise,0,1.9,0,.36);
     for(const x of tw)x.o.position.copy(x.p).add(x.f)}}
 // caméra fixe : le plateau tourne, l'image se resserre sur la pièce choisie
-const A=Math.atan2(CAM.x,CAM.z),tgt=new T.Vector3(),UP=new T.Vector3(0,1,0);let tup=0,up=0;
+const A=Math.atan2(CAM.x,CAM.z),tgt=new T.Vector3(),UP=new T.Vector3(0,1,0);let tup=0,up=0,tp=0;
 let az=.72,el=.2,dist=1,taz=az,tel=el,tdist=1,idle=0;const look=new T.Vector3(0,.55,0),tlook=look.clone();
 const VIEW={mot:[2.65,.55,.82,[0,.5,-.9]],body:[.72,.2,1],jante:[1.25,.1,.72,[.4,.45,.6]],pneu:[1.25,.1,.72,[.4,.45,.6]],aileron:[2.5,.28,.85,[0,.8,-.9]],avant:[.35,.16,.82,[0,.45,1.2]],capot:[.45,.5,.8,[0,.7,1]],toit:[.95,.45,.9,[0,.9,0]],echap:[2.75,.1,.78,[0,.4,-1.2]],ailes:[1.15,.14,.85],c1:[.72,.2,1],c2:[1.2,.12,.95],cj:[1.25,.1,.72,[.4,.45,.6]],cp:[1.25,.1,.72,[.4,.45,.6]],ca:[2.5,.28,.85,[0,.8,-.9]],cs:[1.0,.62,.7,[0,.75,0]],cv:[.85,.4,.85,[0,.8,0]],ce:[1.25,.08,.6,[.6,.4,.9]]};
 function focus(k){const v=VIEW[k];if(!v)return;const n=Math.round((az-v[0])/6.2832);taz=v[0]+n*6.2832;tel=v[1];tdist=v[2];tlook.set(...(v[3]||[0,.55,0]));idle=-6;tup=0}
@@ -63,7 +64,7 @@ const ease=t=>{const c=1.4;return 1+(c+1)*(t-1)**3+c*(t-1)**2};
 function garageFrame(dt){idle+=dt;if(idle>0&&G.tourne)taz+=dt*.12;const k=1-Math.exp(-dt*6);az+=(taz-az)*k;el+=(tel-el)*k;dist+=(tdist-dist)*k;look.lerp(tlook,k);
   table.rotation.y=A-az;up+=(tup-up)*k;
   const{w,h}=cam.userData,z=Math.max(0,Math.min(1,(1-dist)*2.2)),ppu=Math.min(w/.76,h/(h>560?.64:.52))/dist;cam.position.set(CAM.x,CAM.y,CAM.z);tgt.copy(look).applyAxisAngle(UP,table.rotation.y);tgt.set(tgt.x*z,.72+(look.y-.72)*z,tgt.z*z);cam.fov=2*Math.atan(H/2/ppu)*180/Math.PI;cam.lookAt(tgt);cam.rotateX(up);cam.updateProjectionMatrix();
-  decor?.update(cam.position,dt);let hit=false;for(const x of tw){const b=x.t;x.t+=dt*2.1;const t=Math.min(1,Math.max(0,x.t));x.o.position.copy(x.p).addScaledVector(x.f,1-ease(t));if(b<.62&&x.t>=.62)hit=true}if(hit&&!douce)Son.clank(.8+Math.random()*.3);tw=tw.filter(x=>x.t<1);R.render(sc,cam)}
+  assise?.userData.vie(Math.sin(tp+=dt*.8)*.5,dt);decor?.update(cam.position,dt);let hit=false;for(const x of tw){const b=x.t;x.t+=dt*2.1;const t=Math.min(1,Math.max(0,x.t));x.o.position.copy(x.p).addScaledVector(x.f,1-ease(t));if(b<.62&&x.t>=.62)hit=true}if(hit&&!douce)Son.clank(.8+Math.random()*.3);tw=tw.filter(x=>x.t<1);R.render(sc,cam)}
 // ------------------------------------------------------------ vignettes des pièces
 let tr=null;const thumbs={};
 const vueVoiture=c=>{const k='v'+JSON.stringify({...c,name:''});return thumbs[k]??=vignette('body',()=>buildCar({...c,name:''}))};
@@ -120,7 +121,7 @@ $('go').onclick=()=>{Son.wake();const m=missing();if(m.length){toast('Il manque 
 const pil=()=>PILOTES[G.pilote]?G.pilote:'plage',tete=k=>`<img src="tex/tete-${k}.jpg" alt="" style="--pc:${PILOTES[k].c}">`;let vuP='plage';
 function choixPilote(k=pil()){vuP=k;const p=PILOTES[k],f=$('pilf');if($('pil').hidden||!f.firstChild)f.innerHTML=Object.entries(PILOTES).map(([i,q])=>`<button data-p="${i}">${tete(i)}<small>${q.n}</small></button>`).join('');
   f.querySelectorAll('button').forEach(b=>press(b,b.dataset.p===k));$('pilg').src=`tex/pilote-${k}.jpg`;$('pilg').alt=`${p.n}, renarde pilote`;$('piln').textContent=p.n;$('pilt').textContent=p.t;$('pilp').textContent=p.p;$('pilok').textContent='Je joue '+p.n;$('pil').style.setProperty('--pc',p.c);$('pil').hidden=false}
-$('pilf').onclick=e=>{const b=e.target.closest('[data-p]');if(b)choixPilote(b.dataset.p)};$('pilx').onclick=()=>$('pil').hidden=true;$('pilok').onclick=()=>{Son.wake();G.pilote=vuP;save();sheet();$('pil').hidden=true};$('pic').onclick=()=>choixPilote();
+$('pilf').onclick=e=>{const b=e.target.closest('[data-p]');if(b)choixPilote(b.dataset.p)};$('pilx').onclick=()=>$('pil').hidden=true;$('pilok').onclick=()=>{Son.wake();G.pilote=vuP;save();sheet();rebuild();$('pil').hidden=true};$('pic').onclick=()=>choixPilote();
 $('pickx').onclick=()=>$('pick').hidden=true;$('tracks').onclick=e=>{const b=e.target.closest('[data-r]');if(b){G.track=b.dataset.r;save();sheet()}};$('lev').onclick=e=>{if(e.target.dataset.l){G.level=e.target.dataset.l;save();sheet()}};$('amb').onclick=e=>{const a=e.target.dataset.a;if(a){G.amb[G.track]=+a;save();sheet()}};$('laps').onclick=e=>{const n=e.target.dataset.n;if(n){G.laps=+n;save();sheet()}};$('start').onclick=()=>{Son.wake();$('pick').hidden=true;startRace()};
 // ------------------------------------------------------------ course
 let bt,rg='';const visages=L=>L.map(k=>`<i class="${k===pil()?'moi':''}">${tete(k)}</i>`).join('');const hud={big(m){const b=$('big');b.className='on';b.textContent=m;clearTimeout(bt);bt=setTimeout(()=>b.className='',650)},flash(a,s){const b=$('big');b.innerHTML=`${esc(a)}<small>${esc(s)}</small>`;b.className='on s';clearTimeout(bt);bt=setTimeout(()=>b.className='s',1700)},
@@ -153,5 +154,5 @@ function listeMus(v){const l=$('mlist'),b=$('mus');l.hidden=!v;b.setAttribute('a
   const r=b.getBoundingClientRect(),h=l.offsetHeight,haut=r.top-10-h>=8;l.style.right=innerWidth-r[haut?'right':'left']+(haut?0:10)+'px';l.style.top=Math.max(8,haut?r.top-10-h:Math.min(r.bottom-h,innerHeight-h-8))+'px'}
 $('mus').onclick=()=>listeMus($('mlist').hidden);$('mlist').onclick=e=>{const b=e.target.closest('[data-z]');if(!b)return;Son.wake();if(b.dataset.z)musique(b.dataset.z);else{G.music=false;save();musBtn()}$('mlist').querySelectorAll('button').forEach(x=>press(x,x===b));if(tab==='mus')panel()};
 document.addEventListener('pointerdown',e=>{if(!$('mlist').hidden&&!e.target.closest('#mlist,#mus'))listeMus(false)});addEventListener('resize',()=>listeMus(false));addEventListener('keydown',e=>{if(e.key==='Escape')listeMus(false)});
-(async()=>{Son.setSound(G.sound);Son.choisir(G.titre);musBtn();try{await Promise.all([loadParts('data/pieces.json',v=>$('bar').style.width=Math.min(96,4+v*92)+'%'),document.fonts?.load('800 20px "Saira Condensed"').catch(()=>{}),document.fonts?.load('700 20px "Saira Condensed"').catch(()=>{}),document.fonts?.load('600 20px Fredoka').catch(()=>{}),document.fonts?.load('40px Pacifico').catch(()=>{})])}catch(e){$('load').querySelector('b').textContent='Le garage n\'a pas pu s\'ouvrir. Recharge la page.';throw e}
+(async()=>{Son.setSound(G.sound);Son.choisir(G.titre);musBtn();try{await Promise.all([chargerPilotes('data/pilotes.json').catch(e=>console.error(e)),loadParts('data/pieces.json',v=>$('bar').style.width=Math.min(96,4+v*92)+'%'),document.fonts?.load('800 20px "Saira Condensed"').catch(()=>{}),document.fonts?.load('700 20px "Saira Condensed"').catch(()=>{}),document.fonts?.load('600 20px Fredoka').catch(()=>{}),document.fonts?.load('40px Pacifico').catch(()=>{})])}catch(e){$('load').querySelector('b').textContent='Le garage n\'a pas pu s\'ouvrir. Recharge la page.';throw e}
   cat=NEED.find(k=>!me().on.includes(k))||'body';$('garage').hidden=false;setDecor(G.decor);resize();head();rebuild();focus(cat);az=taz;panel();$('load').hidden=true;requestAnimationFrame(loop);self.__ready=1})();
