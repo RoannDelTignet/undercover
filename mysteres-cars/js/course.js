@@ -90,12 +90,12 @@ export async function createRace(R,{track:id,cfg,level='normal',low,hud,onEnd,la
       hud.set({recul:input.b&&me.v<1.5||Math.abs(me.v)<1.5&&phase==='race',place:place(),lap:clamp(last+1,1,laps),laps,time,v:Math.abs(me.v)*3.6,turbo:boost>0?boost/2.6:turbo,boost:boost>0,ready:turbo>=.33,wrong:wrong>.6})}
     camera(dt);
     for(let i=0;i<PN;i++){const p=pd[i];if(p.t<1){p.t+=dt/(p.d?1.1:.8);pp[i*3]+=p.vx*dt;pp[i*3+1]+=p.vy*dt;pp[i*3+2]+=p.vz*dt;pa[i*2]=Math.max(0,1-p.t);pa[i*2+1]=p.d}else pp[i*3+1]=-999}pg.attributes.position.needsUpdate=pg.attributes.a.needsUpdate=true;
-    Son.engine(phase==='count'?6+3*Math.sin(t*7):Math.abs(me.v),me.a>1?1:.2,me.sk||0,me.off&&me.v>5);
+    Son.engine(phase==='count'?4.2+3.4*Math.sin(t*5.5):Math.abs(me.v),phase==='count'?(Math.cos(t*5.5)>0?1:0):me.a>1?1:me.a>-1&&me.v>3?.6:0,me.sk||0,me.off&&me.v>5);
     const br=input.b||me.a<-6;me.car.userData.mats.brk.emissiveIntensity=br?5:1.2;
     if(K.monde)K.monde.tick(dt,me.g.position,me);{const ab=S[me.i].tun;K.meteo.tick(dt,cam.position,ab,Son.thunder);if(K.def.pluie)Son.rain(phase==='intro'||!ab?K.def.pluie:.15);K.hemi.intensity=h0*(1+K.meteo.eclair*(ab?.3:2.6))}
     if(spot&&!K.LM){const s=Math.sin(me.h),k=Math.cos(me.h),y=me.y||0;spot.position.set(me.x+s*1.7,y+.75,me.z+k*1.7);spot.target.position.set(me.x+s*20,y-.6+(fw.y||0)*18,me.z+k*20)}if(K.LM){const s=Math.sin(me.h),k=Math.cos(me.h),y=me.y||0;spot.position.set(me.x+s*1.7,y+.75,me.z+k*1.7);spot.target.position.set(me.x+s*20,y-.6,me.z+k*20);K.LM.at(me.x,me.z,lc);amb.position.set(me.x-s*1.2,y+3.1,me.z-k*1.2);amb.color.setRGB(lc.r+.25,lc.g+.14,lc.b+.3);amb.intensity=16}
     K.light.target.position.set(me.x+Math.sin(me.h)*14,me.y||0,me.z+Math.cos(me.h)*14);K.light.position.copy(K.light.target.position).addScaledVector(K.sun,130);K.sky.position.copy(cam.position)}
-  Son.engineStart(cfg.mot);Son.musicMode('depart');
+  Son.engineStart(cfg.mot,cfg.body);Son.musicMode('depart');
   return{input,K,cars,get phase(){return phase},view(){view=(view+1)%2;camP.set(me.x-Math.sin(me.h)*6,me.y+2.2,me.z-Math.cos(me.h)*6)},
     frame(dt){let d=Math.min(dt,.1);while(d>0){const q=Math.min(d,1/50);step1(q);d-=q}if(!this.nodraw){if(K.monde?.reflect)K.monde.reflect(R,scene,cam);R.render(scene,cam)}},size(w,h){W=w;H=h;cam.aspect=w/h;pm.material.uniforms.h.value=K.meteo.un.h.value=h*R.getPixelRatio()*.9;if(K.monde?.px)K.monde.px.value=h*R.getPixelRatio()*.83},
     vue(p,l,f=60){K.monde?.tick(.001,{x:p[0],y:p[1],z:p[2]},me);K.meteo.tick(.001,{x:p[0],y:p[1],z:p[2]},false);cam.position.set(...p);cam.fov=f;cam.updateProjectionMatrix();cam.lookAt(...l);K.sky.position.copy(cam.position);K.monde?.reflect?.(R,scene,cam);R.render(scene,cam)},

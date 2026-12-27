@@ -1,4 +1,5 @@
 // Sons fabriqués à la volée : moteur, pneus, vent, déclics du garage
+import {allumer,boite} from './moteurs.js';
 let C,M,eng,on=true;
 // iPhone et iPad : tous les sons se taisent quand le bouton silencieux est mis
 try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){}
@@ -18,10 +19,10 @@ export function thunder(){if(!C)return;const t=C.currentTime,n=noise(),f=C.creat
 let pl=null;export function rain(k){if(!C)return;if(!pl){if(k<=0)return;const n=noise(),f=C.createBiquadFilter(),a=C.createGain();f.type='highpass';f.frequency.value=1400;a.gain.value=0;n.connect(f).connect(a).connect(M);n.start();pl={n,a}}pl.a.gain.setTargetAtTime(k*.055,C.currentTime,.2)}
 export function rainStop(){if(pl){pl.n.stop();pl.a.disconnect();pl=null}}
 export function beep(f=520,d=.18){if(!C)return;const t=C.currentTime,o=C.createOscillator(),a=C.createGain();o.type='square';o.frequency.value=f;a.gain.setValueAtTime(.16,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(M);o.start(t);o.stop(t+d)}
-export function engineStart(kind){engineStop();if(!C)return;const g=C.createGain(),f=C.createBiquadFilter();g.gain.value=0;f.type='lowpass';f.frequency.value=900;f.connect(g).connect(M);const el=kind==='moteur1',v8=kind==='moteur3',L=(el?[['sine',4,.4],['triangle',8.02,.16],['sine',13,.07]]:v8?[['sawtooth',.5,.34],['sawtooth',1,.26],['square',.25,.2]]:[['sawtooth',1,.32],['sawtooth',1.5,.16],['square',.5,.18]]).map(([t,m,v])=>{const o=C.createOscillator(),a=C.createGain();o.type=t;a.gain.value=v;o.connect(a).connect(f);o.start();return{o,m}});
-  const mk=(type,fr,q)=>{const n=noise(),b=C.createBiquadFilter(),a=C.createGain();b.type=type;b.frequency.value=fr;b.Q.value=q;a.gain.value=0;n.connect(b).connect(a).connect(M);n.start();return{n,a,b}};eng={g,f,L,el,v8,sk:mk('bandpass',1150,3),wi:mk('lowpass',500,.5)}}
-export function engine(v,load,slip,off){if(!eng||!C)return;const t=C.currentTime,gears=[0,11,20,30,41,53,90];let i=1;while(i<5&&v>gears[i])i++;const r=eng.el?v/60:.28+.72*Math.min(1,(v-gears[i-1]*.72)/(gears[i]-gears[i-1]*.72)),b=eng.el?40+r*170:(eng.v8?52:70)+r*(eng.v8?105:150);for(const{o,m}of eng.L)o.frequency.setTargetAtTime(b*m,t,.05);eng.f.frequency.setTargetAtTime(400+r*1500+load*900,t,.06);eng.g.gain.setTargetAtTime(.1+.1*load,t,.08);eng.sk.a.gain.setTargetAtTime(slip*.22,t,.06);eng.wi.a.gain.setTargetAtTime(Math.min(.22,v*v/16000)+(off?.16:0),t,.1)}
-export function engineStop(){if(!eng)return;const e=eng;eng=null;try{e.g.gain.setTargetAtTime(0,C.currentTime,.05);setTimeout(()=>{e.L.forEach(x=>x.o.stop());e.sk.n.stop();e.wi.n.stop();e.g.disconnect()},300)}catch(x){}}
+// moteur de la voiture (voir moteurs.js), pneus et vent
+export function engineStart(kind,body){engineStop();if(!C)return;const mo=allumer(C,M,body,{electrique:kind==='moteur1',turbo:kind==='moteur3'}),mk=(type,fr,q)=>{const n=noise(),b=C.createBiquadFilter(),a=C.createGain();b.type=type;b.frequency.value=fr;b.Q.value=q;a.gain.value=0;n.connect(b).connect(a).connect(M);n.start();return{n,a,b}};eng={mo,b:boite(),t:C.currentTime,sk:mk('bandpass',1150,3),wi:mk('lowpass',500,.5)}}
+export function engine(v,load,slip,off){if(!eng||!C)return;const t=C.currentTime,dt=Math.min(.1,Math.max(.001,t-eng.t));eng.t=t;const q=eng.b(v);eng.mo.regler(q.r,load,dt,q.change);eng.sk.a.gain.setTargetAtTime(slip*.22,t,.06);eng.wi.a.gain.setTargetAtTime(Math.min(.22,v*v/16000)+(off?.16:0),t,.1)}
+export function engineStop(){if(!eng)return;const e=eng;eng=null;try{e.mo.couper();setTimeout(()=>{e.sk.n.stop();e.wi.n.stop()},300)}catch(x){}}
 
 // Musique : une boucle décodée une fois. Le garage l'entend en sourdine, la course en entier ; le départ lance le refrain.
 let mus=null,mb=null,mode='garage',ms=true,ducked=false,fetching=null;
