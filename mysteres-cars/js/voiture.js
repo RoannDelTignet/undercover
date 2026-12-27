@@ -3,7 +3,7 @@ import * as T from './three.js';
 let IDX,BUF;const cache=new Map();
 export async function loadParts(url,onp){
   const r=await fetch(url);if(!r.ok)throw Error('pieces '+r.status);
-  let b;if(r.body&&onp){const rd=r.body.getReader(),c=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);n+=value.length;onp(Math.min(1,n/8.59e6))}b=new Uint8Array(n);let o=0;for(const x of c){b.set(x,o);o+=x.length}b=b.buffer}else b=await r.arrayBuffer();
+  let b;if(r.body&&onp){const rd=r.body.getReader(),c=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);n+=value.length;onp(Math.min(1,n/9.06e6))}b=new Uint8Array(n);let o=0;for(const x of c){b.set(x,o);o+=x.length}b=b.buffer}else b=await r.arrayBuffer();
   // le fichier est du texte (base64) pour rester lisible par lien public
   {const s=atob(JSON.parse(new TextDecoder().decode(b)).gz),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);b=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
   const h=new DataView(b).getUint32(0,true);IDX=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,h)));BUF=b.slice(4+h);
@@ -99,16 +99,16 @@ export function buildCar(cfg,opt={}){const c={...DEF,...cfg},bk=BODIES[c.body]?c
   const nu=!has('body');
   if(nu){S('chassis','chassis');S('siege','cockpit')}
   if(has('mot')&&!lite&&(nu||bk==='buggy'))S('mot',c.mot);
-  if(has('body')){if(lite&&!b.open)S('body','L_caisse');else S('body','avant','bas','arriere','portes','toit','int')}
+  if(has('body')){if(lite)S('body','L_caisse');else S('body','avant','bas','arriere','portes','toit','int')}
   for(const s of['aileron','avant','capot','toit','echap','ailes'])if(c[s]&&has(s)&&fits(bk,s,c[s]))S(s,c[s]);
   const w=wheelPos(b),wheels=[];
   for(const[i,x,z]of[[0,1,w.f],[1,-1,w.f],[2,1,w.r],[3,-1,w.r]]){
     const st=new T.Group(),sp=new T.Group(),fr=new T.Group();st.position.set(x*w.x,w.y,z);if(x<0)st.rotation.y=Math.PI;st.userData={x,front:i<2,base:st.rotation.y,y:w.y};
     if(!lite)add(fr,'frein',b,bk,M);
     const jl=lite&&/^jante[123]$/.test(c.jante)?'L_'+c.jante:lite?'L_jante1':c.jante;
-    if(has('jante')){const jg=new T.Group();add(jg,jl,b,bk,M);jg.scale.set(1,1.065,1.065);sp.add(jg)}if(has('pneu'))add(sp,lite&&c.pneu!=='pneu3'?'L_pneu':c.pneu,b,bk,M);
+    if(has('jante')){const jg=new T.Group();add(jg,jl,b,bk,M);jg.scale.set(1,1.065,1.065);sp.add(jg)}if(has('pneu'))add(sp,lite?(c.pneu==='pneu3'?'L_pneu3':'L_pneu'):c.pneu,b,bk,M);
     sp.scale.setScalar(w.s);fr.scale.setScalar(w.s);st.add(fr,sp);st.userData.spin=sp;wheels.push(st);root.add(st)}
-  if(has('body')&&c.name&&typeof document!=='undefined'){const g=new T.Group(),m=new T.Mesh(new T.PlaneGeometry(.44,.105),plateMat(c.name));m.position.set(0,b.plate[0],-b.plate[1]-.012);m.rotation.set(b.plate[2],Math.PI,0,'YXZ');m.userData={m:'plate',src:'arriere'};g.add(m);slots.plate=g;root.add(g);M.plate=m.material}
+  if(has('body')&&c.name&&typeof document!=='undefined'){const g=new T.Group(),m=new T.Mesh(new T.PlaneGeometry(.44,.105),plateMat(c.name));m.position.set(0,b.plate[0],-b.plate[1]-(lite?.03:.012));m.rotation.set(b.plate[2],Math.PI,0,'YXZ');m.userData={m:'plate',src:'arriere'};g.add(m);slots.plate=g;root.add(g);M.plate=m.material}
   root.userData={cfg:c,body:b,mats:M,slots,wheels,r:AY*w.s,wb:w};
   if(opt.merge)mergeStatic(root,M);
   return root}

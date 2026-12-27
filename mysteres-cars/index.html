@@ -38,12 +38,16 @@
  <div class="bas"><small><b id="parcn"></b>. Chaque changement est gardé tout seul.</small><button id="copie" class="go">Copier ma voiture</button></div>
 </div></section>
 <section id="pick" class="sheet" hidden><div>
- <div class="top"><h2>Choisis ton circuit</h2><button id="pickx" class="ic" aria-label="Fermer">×</button></div>
+ <div class="top"><h2>Choisis ton circuit</h2><button id="pic" aria-haspopup="dialog"></button><button id="pickx" class="ic" aria-label="Fermer">×</button></div>
  <div id="tracks"></div>
  <div class="bot"><div class="opt"><span>Ambiance</span><div class="seg" id="amb"></div></div><div class="opt"><span>Tours</span><div class="seg" id="laps"></div></div><div class="opt"><span>Niveau</span><div class="seg" id="lev"></div></div><button id="start" class="go">Départ</button></div>
 </div></section>
+<section id="pil" class="sheet" hidden><div>
+ <div class="top"><h2>Choisis ta pilote</h2><button id="pilx" class="ic" aria-label="Fermer">×</button></div>
+ <div class="pil"><img id="pilg" alt=""><div><h3 id="piln"></h3><b id="pilt"></b><p id="pilp"></p><div id="pilf" role="group" aria-label="Les sept pilotes"></div></div><button id="pilok" class="go"></button></div>
+</div></section>
 <section id="race" hidden>
- <div id="hud"><div class="pos"><b id="hp">4</b><span>sur 4</span></div><div class="tm"><b id="ht">0:00,00</b><span id="hl">Tour 1 sur 2</span></div></div>
+ <div id="hud"><div class="pos"><b id="hp">7</b><span>sur 7</span></div><div class="tm"><b id="ht">0:00,00</b><span id="hl">Tour 1 sur 2</span></div><div id="hr" aria-hidden="true"></div></div>
  <canvas id="map" width="220" height="220"></canvas>
  <div class="rt"><button id="pause" class="ic" aria-label="Pause">Ⅱ</button><button id="cam" class="ic" aria-label="Changer de vue">Vue</button></div>
  <p id="big" aria-live="assertive"></p>
@@ -51,7 +55,7 @@
  <div class="pad left"><button id="bb">Frein</button><button id="bt">Turbo</button></div>
  <div class="pad right"><button id="bl" aria-label="Tourner à gauche"><svg viewBox="0 0 24 24"><path d="M15.5 4 7 12l8.5 8"/></svg></button><button id="br" aria-label="Tourner à droite"><svg viewBox="0 0 24 24"><path d="M8.5 4 17 12l-8.5 8"/></svg></button></div>
 </section>
-<section id="menu" class="sheet" hidden><div class="mini"><h2 id="mt">Pause</h2><p id="mp"></p><dl id="ml"></dl><div class="col"><button id="m1" class="go">Reprendre</button><button id="m2">Recommencer</button><button id="m3">Retour au garage</button><button id="mus2">Musique : activée</button><button id="mus3">Morceau</button><button id="snd">Bruitages : activés</button></div><small id="cred">Modèle de base : « Car Concept » © 2024 Darmstadt Graphics Group GmbH (Eric Chadwick), d'après Unity Fan, licence CC BY 4.0, modifié. Moteur 3D : three.js.</small></div></section>
+<section id="menu" class="sheet" hidden><div class="mini"><div id="mv" hidden></div><h2 id="mt">Pause</h2><p id="mp"></p><ol id="mr" aria-label="Classement"></ol><dl id="ml"></dl><div class="col"><button id="m1" class="go">Reprendre</button><button id="m2">Recommencer</button><button id="m3">Retour au garage</button><button id="mus2">Musique : activée</button><button id="mus3">Morceau</button><button id="snd">Bruitages : activés</button></div><small id="cred">Modèle de base : « Car Concept » © 2024 Darmstadt Graphics Group GmbH (Eric Chadwick), d'après Unity Fan, licence CC BY 4.0, modifié. Moteur 3D : three.js.</small></div></section>
 <script type="module" src="js/main.js"></script>
 <script>
 if('serviceWorker' in navigator)addEventListener('load',()=>{
