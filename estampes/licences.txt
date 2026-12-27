@@ -1,0 +1,5 @@
+MediaPipe Selfie Segmentation : Google, licence Apache 2.0
+MODNet : ZHKKKe, licence Apache 2.0
+ONNX Runtime Web 1.17.3 : Microsoft, licence MIT
+Polices Shippori Mincho et Zen Kaku Gothic New : licence SIL OFL 1.1
+Textes complets dans le dossier licences/.
