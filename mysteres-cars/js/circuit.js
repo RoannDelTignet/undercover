@@ -173,5 +173,7 @@ export async function buildTrack(id,opt={}){
     for(let j=0;j<=b.nb;j++)if(j<=b.za)ou(b.of+j,b.s0?0:1);else if(j>=b.zb)ou(b.of+j,b.s1?0:1);
     // juste après la séparation : chacun reste de son côté
     for(const[j0,sg,q]of[[b.za,1,b.s0],[b.zb,-1,b.s1]])for(let e=0;e<45;e++){const j=j0+e*sg;if(j<=0||j>=b.nb)break;const p=S[b.of+j].p,[mi,m]=near0(p.x,p.z,2,i=>i<M);if(mi<0||Math.abs(S[mi].p.y-p.y)>4)continue;const v=Math.max(HALF+.8,m/2);if(e){lim[q?0:1][b.of+j]=Math.min(lim[q?0:1][b.of+j],v);if(!(ext[q][mi]>0))lim[q][mi]=Math.min(lim[q][mi],v)}}}
-  const K={id,def:d,group:G,span,HALF,S,N,M,BR,nx,at0,lnk,ext,dead,step,len,sun,light,lim,monde:JG,meteo:MT,time,LM,hemi,sky:sk,at,ground,rail,RL,hAt,dispose(){MI?.rt.dispose();LM?.t.dispose();G.traverse(o=>{o.geometry?.dispose();for(const m of[].concat(o.material||[])){if(m.map&&m.map.isCanvasTexture)m.map.dispose();m.dispose()}})}};
+  const K={id,def:d,group:G,span,HALF,S,N,M,BR,nx,at0,lnk,ext,dead,step,len,sun,light,lim,monde:JG,meteo:MT,time,LM,hemi,sky:sk,at,ground,rail,RL,hAt,dispose(){MI?.rt.dispose();LM?.t.dispose();G.traverse(o=>{o.geometry?.dispose();if(o.isInstancedMesh||o.isLight)o.dispose();for(const m of[].concat(o.material||[])){for(const k in m)if(m[k]?.isTexture)m[k].dispose();for(const k in m.uniforms||{})if(m.uniforms[k]?.value?.isTexture)m.uniforms[k].value.dispose();m.dispose()}});light.dispose();for(const k in tcache)tcache[k].then(t=>t.dispose())},
+    /** le décor ne bouge pas : inutile de recalculer la place de chaque objet à chaque image */
+    figer(){G.updateMatrixWorld(true);G.traverse(o=>{if(o!==G&&o!==sk&&!o.isLight&&o!==light.target)o.matrixAutoUpdate=false})}};
   K.solide=collisions(K,d.flat||d.plat,globalThis.__audit);return K}

@@ -1,6 +1,11 @@
 // Assemblage d'une voiture à partir des pièces de data/pieces.bin
 import * as T from './three.js';
 let IDX,BUF;const cache=new Map();
+// versions allégées pour la course (outils/alleger.mjs) : une autre liste de triangles pour les mêmes sommets
+let AL=null,ALB;export async function chargerAllege(url){const r=await fetch(url);if(!r.ok)throw Error('allege '+r.status);const s=atob((await r.json()).gz),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);const b=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(),h=new DataView(b).getUint32(0,true);ALB=b.slice(4+h);AL=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,h)))}
+/** ne garde que les sommets utiles à la version allégée */
+function alleger(G,name,e){const q=AL?.[name]?.[IDX[name].indexOf(e)];if(!q)return G;const D=new Int32Array(ALB,q[0],q[1]),I=new Uint32Array(q[1]*(e.s?2:1));for(let i=0,v=0;i<q[1];i++){v+=D[i];I[i]=v}if(e.s)for(let i=0;i<q[1];i+=3){I[q[1]+i]=I[i]+e.n;I[q[1]+i+1]=I[i+2]+e.n;I[q[1]+i+2]=I[i+1]+e.n}
+  const N=G.attributes.position.count,m=new Int32Array(N).fill(-1);let n=0;for(let i=0;i<I.length;i++){const v=I[i];if(m[v]<0)m[v]=n++;I[i]=m[v]}const R=new T.BufferGeometry();for(const k of['position','normal','color']){const a=G.attributes[k],b=new a.array.constructor(n*3);for(let v=0;v<N;v++)if(m[v]>=0)for(let c=0;c<3;c++)b[m[v]*3+c]=a.array[v*3+c];R.setAttribute(k,new T.BufferAttribute(b,3,a.normalized))}R.setIndex(new T.BufferAttribute(I,1));return R}
 export async function loadParts(url,onp){
   const r=await fetch(url);if(!r.ok)throw Error('pieces '+r.status);
   let b;if(r.body&&onp){const rd=r.body.getReader(),c=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);n+=value.length;onp(Math.min(1,n/9.03e6))}b=new Uint8Array(n);let o=0;for(const x of c){b.set(x,o);o+=x.length}b=b.buffer}else b=await r.arrayBuffer();
@@ -32,7 +37,7 @@ function raw(name,e){const k=name+e.m+(e.s||'');let g=cache.get(k);if(g)return g
     const n=e.n,p=new Float32Array(n*6),q=new Float32Array(n*6),a=new Uint8Array(n*2),J=new Uint32Array(e.k*2);p.set(g.p);p.set(g.p,n*3);q.set(g.n);q.set(g.n,n*3);a.set(A);a.set(A,n);for(let i=n;i<2*n;i++){p[i*3]*=-1;q[i*3]*=-1}J.set(I);for(let i=0;i<e.k;i+=3){J[e.k+i]=I[i]+n;J[e.k+i+1]=I[i+2]+n;J[e.k+i+2]=I[i+1]+n}g={p,n:q,a,i:J}}
   cache.set(k,g);return g}
 const WHEELY=/^(jante|pneu|frein|L_jante|L_pneu)/;
-function geo(name,e,b,bk){const w=WHEELY.test(name),k=name+'|'+e.m+(e.s||'')+'|'+(w?'':bk);let G=cache.get(k);if(G)return G;
+function geo(name,e,b,bk,leger){if(leger){const k='~'+name+'|'+e.m+(e.s||'')+'|'+IDX[name].indexOf(e)+'|'+bk;if(!cache.has(k))cache.set(k,alleger(geo(name,e,b,bk),name,e));return cache.get(k)}const w=WHEELY.test(name),k=name+'|'+e.m+(e.s||'')+'|'+(w?'':bk);let G=cache.get(k);if(G)return G;
   const r=raw(name,e),n=r.a.length;let p=r.p,nn=r.n;
   if(!w&&!name.includes('@')){const f=deformer(b),h=.004;p=new Float32Array(n*3);nn=new Float32Array(n*3);
     const rigid=name.startsWith('moteur'),o=f([0,.35,RZ]);
@@ -90,10 +95,10 @@ function mats(c,ht){const k=shared();return{...k,p1:paint(c.c1,c.f1,c.c2,c.motif
   glass:new T.MeshPhysicalMaterial({color:c.cv,roughness:.02,metalness:0,transparent:true,opacity:.36,clearcoat:1,clearcoatRoughness:.01,side:T.DoubleSide,depthWrite:false,envMapIntensity:1.3})}}
 const plates={};
 function plateMat(n){n=n.toUpperCase().slice(0,22);if(plates[n])return plates[n];const c=document.createElement('canvas');c.width=512;c.height=122;const x=c.getContext('2d');x.fillStyle='#f3f3ee';x.fillRect(0,0,512,122);x.fillStyle='#1746a2';x.fillRect(0,0,38,122);x.fillRect(474,0,38,122);x.fillStyle='#15161a';let z=92;x.font=`700 ${z}px "Saira Condensed",sans-serif`;const w=x.measureText(n).width;if(w>410)z*=410/w;x.font=`700 ${z}px "Saira Condensed",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(n,256,66);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return plates[n]=std({map:t,roughness:.4})}
-const add=(g,name,b,bk,M,slot)=>{const base=name;if(IDX[name+'@'+bk])name+='@'+bk;for(const e of IDX[name]||[]){const m=new T.Mesh(geo(name,e,b,bk),M[e.m]||M.black);const tr=e.m==='glass'||e.m==='lens';m.castShadow=!tr;m.receiveShadow=!tr;m.renderOrder=tr?2:0;m.userData.m=e.m;m.userData.src=base;g.add(m)}g.name=slot;return g};
+const add=(g,name,b,bk,M,slot,leger)=>{const base=name;if(IDX[name+'@'+bk])name+='@'+bk;for(const e of IDX[name]||[]){const m=new T.Mesh(geo(name,e,b,bk,leger),M[e.m]||M.black);const tr=e.m==='glass'||e.m==='lens';m.castShadow=!tr;m.receiveShadow=!tr;m.renderOrder=tr?2:0;m.userData.m=e.m;m.userData.src=base;g.add(m)}g.name=slot;return g};
 /** cfg : voir DEF. opt.lite : version légère ; opt.on : liste des emplacements montés (garage) */
 export function buildCar(cfg,opt={}){const c={...DEF,...cfg},bk=BODIES[c.body]?c.body:'supercar',b=BODIES[bk],M=mats(c,Math.max(1,b.hood/.86)),root=new T.Group(),slots={},on=opt.on||null,has=s=>!on||on.includes(s);
-  const S=(s,...n)=>{const g=new T.Group();for(const x of n)if(x)add(g,x,b,bk,M,s);slots[s]=g;root.add(g)};
+  const S=(s,...n)=>{const g=new T.Group();for(const x of n)if(x)add(g,x,b,bk,M,s,opt.leger);slots[s]=g;root.add(g)};
   const lite=opt.lite;
   // une fois la carrosserie posée, seul le buggy laisse voir la mécanique
   const nu=!has('body');
@@ -104,13 +109,14 @@ export function buildCar(cfg,opt={}){const c={...DEF,...cfg},bk=BODIES[c.body]?c
   const w=wheelPos(b),wheels=[];
   for(const[i,x,z]of[[0,1,w.f],[1,-1,w.f],[2,1,w.r],[3,-1,w.r]]){
     const st=new T.Group(),sp=new T.Group(),fr=new T.Group();st.position.set(x*w.x,w.y,z);if(x<0)st.rotation.y=Math.PI;st.userData={x,front:i<2,base:st.rotation.y,y:w.y};
-    if(!lite)add(fr,'frein',b,bk,M);
+    if(!lite)add(fr,'frein',b,bk,M,'',opt.leger);
     const jl=lite&&/^jante[123]$/.test(c.jante)?'L_'+c.jante:lite?'L_jante1':c.jante;
-    if(has('jante')){const jg=new T.Group();add(jg,jl,b,bk,M);jg.scale.set(1,1.065,1.065);sp.add(jg)}if(has('pneu'))add(sp,lite?(c.pneu==='pneu3'?'L_pneu3':'L_pneu'):c.pneu,b,bk,M);
+    if(has('jante')){const jg=new T.Group();add(jg,jl,b,bk,M,'',opt.leger);jg.scale.set(1,1.065,1.065);sp.add(jg)}if(has('pneu'))add(sp,lite?(c.pneu==='pneu3'?'L_pneu3':'L_pneu'):c.pneu,b,bk,M,'',opt.leger);
     sp.scale.setScalar(w.s);fr.scale.setScalar(w.s);st.add(fr,sp);st.userData.spin=sp;wheels.push(st);root.add(st)}
   if(has('body')&&c.name&&typeof document!=='undefined'){const g=new T.Group(),m=new T.Mesh(new T.PlaneGeometry(.44,.105),plateMat(c.name));m.position.set(0,b.plate[0],-b.plate[1]-(lite?.03:.012));m.rotation.set(b.plate[2],Math.PI,0,'YXZ');m.userData={m:'plate',src:'arriere'};g.add(m);slots.plate=g;root.add(g);M.plate=m.material}
   root.userData={cfg:c,body:b,mats:M,slots,wheels,r:AY*w.s,wb:w};
-  if(opt.merge)mergeStatic(root,M);
+  if(opt.merge)mergeStatic(root,M);if(opt.leger){/* ombre : la carrosserie et les pneus suffisent */root.traverse(o=>{if(o.isMesh&&o.castShadow&&![M.p1,M.black,M.tire].includes(o.material))o.castShadow=false})}
+  root.userData.propres=[M.p1,M.p2,M.wing,M.rim,M.tire,M.cal,M.seat,M.glass];
   return root}
 // une seule maille par matière : bien plus rapide pendant la course
 function mergeStatic(root,M){const by={};for(const k in root.userData.slots){const g=root.userData.slots[k];g.traverse(o=>{if(o.isMesh)(by[o.userData.m]??=[]).push(o.userData.m==='plate'?(o.updateMatrix(),o.geometry.clone().applyMatrix4(o.matrix)):o.geometry)});root.remove(g)}
