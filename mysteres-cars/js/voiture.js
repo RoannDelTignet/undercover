@@ -91,11 +91,16 @@ export const fits=(body,slot,id)=>!FITS[body]?.[slot]||FITS[body][slot].includes
 export function adapt(cfg){const L=[];for(const k in FITS[cfg.body]||{})if(!fits(cfg.body,k,cfg[k])){L.push(k);const O=FITS[cfg.body][k];cfg[k]=k==='pneu'?O[cfg.body==='suv'?1:0]:cfg[k]===''||k==='echap'?O[0]:k==='avant'?O[O.length-1]:k==='aileron'?O[1]:k==='ailes'&&O[1]?O[1]:O[0]}return L}
 export const DEF={body:'supercar',mot:'moteur2',jante:'jante1',pneu:'pneu1',aileron:'',avant:'',capot:'',toit:'',echap:'echap1',ailes:'',
   c1:'#d5122a',f1:'metal',c2:'#17181b',f2:'satin',motif:'uni',cj:'#c9ccd1',fj:'metal',cp:'#141415',ce:'#e8b500',cs:'#8c1522',cv:'#20262c',ca:'#17181b',name:'Éclair'};
-function mats(c,ht){const k=shared();return{...k,p1:paint(c.c1,c.f1,c.c2,c.motif,ht),p2:paint(c.c2,c.f2),wing:paint(c.ca,c.f1),prise:paint(c.cg||c.c1,c.f1),rim:paint(c.cj,c.fj,0,'uni',1,0),tire:std({color:c.cp,roughness:.86}),cal:std({color:c.ce,roughness:.3,metalness:.2}),seat:std({color:c.cs,roughness:.6,vertexColors:true,side:T.DoubleSide}),
+// couleur propre à chaque équipement : pour chaque pièce, les matières qui prennent la couleur choisie ; sans choix, la pièce garde son aspect d'origine
+const PROPRE={capot1:['cg','p1'],capot2:['cg','black','carbon'],avant2:['cf','carbon'],avant3:['cf','metal'],toit1:['ct','p2'],toit2:['ct','black'],ailes1:['cw','p2'],ailes2:['cw','black'],echap1:['cx','chrome'],echap2:['cx','chrome'],echap3:['cx','metal','carbon'],echap4:['cx','chrome'],moteur1:['cm','metal','p1'],moteur2:['cm','red'],moteur3:['cm','red']};
+const PROPRES=['cg','cf','ct','cw','cx','cm'];
+function propres(c){const o={};for(const k of PROPRES)if(c[k])o[k]=k==='cx'?std({color:c[k],roughness:.16,metalness:.85}):k==='cm'?std({color:c[k],roughness:.35,metalness:.4}):paint(c[k],c.f1);return o}
+const matiere=(base,m,M)=>{const q=PROPRE[base];return q&&M[q[0]]&&q.indexOf(m)>0?q[0]:m};
+function mats(c,ht){const k=shared();return{...k,...propres(c),p1:paint(c.c1,c.f1,c.c2,c.motif,ht),p2:paint(c.c2,c.f2),wing:paint(c.ca,c.f1),rim:paint(c.cj,c.fj,0,'uni',1,0),tire:std({color:c.cp,roughness:.86}),cal:std({color:c.ce,roughness:.3,metalness:.2}),seat:std({color:c.cs,roughness:.6,vertexColors:true,side:T.DoubleSide}),
   glass:new T.MeshPhysicalMaterial({color:c.cv,roughness:.02,metalness:0,transparent:true,opacity:.36,clearcoat:1,clearcoatRoughness:.01,side:T.DoubleSide,depthWrite:false,envMapIntensity:1.3})}}
 const plates={};
 function plateMat(n){n=n.toUpperCase().slice(0,22);if(plates[n])return plates[n];const c=document.createElement('canvas');c.width=512;c.height=122;const x=c.getContext('2d');x.fillStyle='#f3f3ee';x.fillRect(0,0,512,122);x.fillStyle='#1746a2';x.fillRect(0,0,38,122);x.fillRect(474,0,38,122);x.fillStyle='#15161a';let z=92;x.font=`700 ${z}px "Saira Condensed",sans-serif`;const w=x.measureText(n).width;if(w>410)z*=410/w;x.font=`700 ${z}px "Saira Condensed",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(n,256,66);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return plates[n]=std({map:t,roughness:.4})}
-const add=(g,name,b,bk,M,slot,leger)=>{const base=name;if(IDX[name+'@'+bk])name+='@'+bk;for(const e of IDX[name]||[]){const m=new T.Mesh(geo(name,e,b,bk,leger),M[base==='capot1'&&e.m==='p1'&&M.prise?'prise':e.m]||M.black);const tr=e.m==='glass'||e.m==='lens';m.castShadow=!tr;m.receiveShadow=!tr;m.renderOrder=tr?2:0;m.userData.m=base==='capot1'&&e.m==='p1'?'prise':e.m;m.userData.src=base;g.add(m)}g.name=slot;return g};
+const add=(g,name,b,bk,M,slot,leger)=>{const base=name;if(IDX[name+'@'+bk])name+='@'+bk;for(const e of IDX[name]||[]){const m=new T.Mesh(geo(name,e,b,bk,leger),M[matiere(base,e.m,M)]||M.black);const tr=e.m==='glass'||e.m==='lens';m.castShadow=!tr;m.receiveShadow=!tr;m.renderOrder=tr?2:0;m.userData.m=matiere(base,e.m,M);m.userData.src=base;g.add(m)}g.name=slot;return g};
 /** cfg : voir DEF. opt.lite : version légère ; opt.on : liste des emplacements montés (garage) */
 export function buildCar(cfg,opt={}){const c={...DEF,...cfg},bk=BODIES[c.body]?c.body:'supercar',b=BODIES[bk],M=mats(c,Math.max(1,b.hood/.86)),root=new T.Group(),slots={},on=opt.on||null,has=s=>!on||on.includes(s);
   const S=(s,...n)=>{const g=new T.Group();for(const x of n)if(x)add(g,x,b,bk,M,s,opt.leger);slots[s]=g;root.add(g)};
@@ -115,8 +120,8 @@ export function buildCar(cfg,opt={}){const c={...DEF,...cfg},bk=BODIES[c.body]?c
     sp.scale.setScalar(w.s);fr.scale.setScalar(w.s);st.add(fr,sp);st.userData.spin=sp;wheels.push(st);root.add(st)}
   if(has('body')&&c.name&&typeof document!=='undefined'){const g=new T.Group(),m=new T.Mesh(new T.PlaneGeometry(.44,.105),plateMat(c.name));m.position.set(0,b.plate[0],-b.plate[1]-(lite?.03:.012));m.rotation.set(b.plate[2],Math.PI,0,'YXZ');m.userData={m:'plate',src:'arriere'};g.add(m);slots.plate=g;root.add(g);M.plate=m.material}
   root.userData={cfg:c,body:b,mats:M,slots,wheels,r:AY*w.s,wb:w};
-  if(opt.merge)mergeStatic(root,M);if(opt.leger){/* ombre : la carrosserie et les pneus suffisent */root.traverse(o=>{if(o.isMesh&&o.castShadow&&![M.p1,M.prise,M.black,M.tire].includes(o.material))o.castShadow=false})}
-  root.userData.propres=[M.p1,M.prise,M.p2,M.wing,M.rim,M.tire,M.cal,M.seat,M.glass];
+  if(opt.merge)mergeStatic(root,M);if(opt.leger){/* ombre : la carrosserie et les pneus suffisent */root.traverse(o=>{if(o.isMesh&&o.castShadow&&![M.p1,M.cg,M.cw,M.black,M.tire].includes(o.material))o.castShadow=false})}
+  root.userData.propres=[...PROPRES.map(k=>M[k]).filter(Boolean),M.p1,M.p2,M.wing,M.rim,M.tire,M.cal,M.seat,M.glass];
   return root}
 // une seule maille par matière : bien plus rapide pendant la course
 function mergeStatic(root,M){const by={};for(const k in root.userData.slots){const g=root.userData.slots[k];g.traverse(o=>{if(o.isMesh)(by[o.userData.m]??=[]).push(o.userData.m==='plate'?(o.updateMatrix(),o.geometry.clone().applyMatrix4(o.matrix)):o.geometry)});root.remove(g)}

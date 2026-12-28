@@ -35,7 +35,7 @@ const lues=()=>{try{return[...navigator.getGamepads?.()||[]].filter(p=>p&&p.conn
 export const noms=()=>/054c|playstation|dualse|dualsh|^wireless controller/i.test(manette.id)?['Croix','Rond','Carré','Triangle','R2','L2','Options']:/057e|switch|joy-?con|pro controller/i.test(manette.id)?['B','A','Y','X','ZR','ZL','+']:['A','B','X','Y','RT','LT','Menu'];
 // commandes : b = bouton, a = axe (sens + ou -), h = axe à crans. Rangement habituel, remplacé action par action si la joueuse le change
 export const ACTIONS={g:'Accélérer',b:'Freiner, reculer',l:'Tourner à gauche',r:'Tourner à droite',t:'Turbo',v:'Vue',p:'Pause'};
-const HABITUEL={g:['b7','b0'],b:['b6','b1'],l:['b14','a0-'],r:['b15','a0+'],t:['b2','b5'],v:['b3'],p:['b9']};
+const HABITUEL={g:['b7','b0'],b:['b6','b2'],l:['b14','a0-'],r:['b15','a0+'],t:['b1','b5'],v:['b3'],p:['b9']};
 export const reglages={tous:{}};const regle=()=>reglages.tous[manette.id];
 export const sources=k=>{const m=regle();if(!m)return HABITUEL[k];return m[k]||HABITUEL[k].filter(c=>!Object.values(m).flat().includes(c))};
 /** appui sur une commande, de 0 à 1 */
@@ -58,11 +58,14 @@ export function lire(){const L=lues();let p=L.find(x=>x.index===manette.index);i
   if(apprendre.k)return{neuve,appris:!!apprend(p),dir:''};
   const v=k=>Math.max(0,...sources(k).map(c=>appui(p,c))),on={},neuf={},dig=(k,x)=>{on[k]=x>.5;neuf[k]=on[k]&&!manette.av[k]&&!neuve},b=n=>appui(p,'b'+n),m=regle();
   const g=v('g'),f=v('b'),y=p.mapping==='standard'||Math.abs(p.axes[1]||0)<=1?p.axes[1]||0:0,ax=course(v('l')-v('r'),.14,1.35);
-  dig('v',v('v'));dig('p',v('p'));dig('ok',Math.max(m?.g?g:0,m&&sources('g').includes('b0')||!m||!Object.values(m).flat().includes('b0')?b(0):0));dig('non',m?.b?f:b(1));
-  const e={neuve,g,b:f,t:v('t')>.5?1:0,ax,vue:neuf.v,pause:neuf.p,ok:neuf.ok,retour:neuf.non,dir:''};
-  // menus : croix ou joystick, un pas par poussée
-  const d=b(12)>.5||y<-.6?'haut':b(13)>.5||y>.6?'bas':ax>.6?'gauche':ax<-.6?'droite':'';if(d!==manette.dir){manette.dir=d;if(!neuve)e.dir=d}manette.av=on;return e}
+  dig('v',v('v'));dig('p',v('p'));dig('ok',Math.max(m?.g?g:0,m&&sources('g').includes('b0')||!m||!Object.values(m).flat().includes('b0')?b(0):0));dig('non',m?.t?v('t'):b(1));
+  // garage : L1 et R1 changent d'onglet, les gâchettes changent de pièce, le second joystick tourne la voiture
+  const st=p.mapping==='standard';for(const[k,n]of[['lb',4],['rb',5],['lt',6],['rt',7]])dig(k,st?b(n):0);
+  const e={neuve,g,b:f,t:v('t')>.5?1:0,ax,vue:neuf.v,pause:neuf.p,ok:neuf.ok,retour:neuf.non,lb:neuf.lb,rb:neuf.rb,lt:neuf.lt,rt:neuf.rt,rx:st?course(p.axes[2]||0,.15,1.3):0,dir:''};
+  // menus : croix ou joystick, un pas par poussée, puis répété si on garde appuyé
+  const d=b(12)>.5||y<-.6?'haut':b(13)>.5||y>.6?'bas':ax>.6?'gauche':ax<-.6?'droite':'';const h=performance.now();if(d!==manette.dir){manette.dir=d;manette.rep=h+480;if(!neuve)e.dir=d}else if(d&&h>manette.rep){manette.rep=h+110;e.dir=d}manette.av=on;return e}
 export const lacher=()=>{manette.active=false;manette.index=-1};
 /** le bouton le plus proche dans une direction */
 export function voisin(L,a,dir){const r=a.getBoundingClientRect(),cx=(r.left+r.right)/2,cy=(r.top+r.bottom)/2,h=dir==='gauche'||dir==='droite',s=dir==='bas'||dir==='droite'?1:-1;let m=null,mi=1e9;
-  for(const b of L){if(b===a)continue;const q=b.getBoundingClientRect(),dx=(q.left+q.right)/2-cx,dy=(q.top+q.bottom)/2-cy,av=(h?dx:dy)*s,ec=h?Math.max(0,q.top-r.bottom,r.top-q.bottom)*4+Math.abs(dy)*.4:Math.max(0,q.left-r.right,r.left-q.right)*2+Math.abs(dx)*.3;if(av<4)continue;if(av+ec<mi){mi=av+ec;m=b}}return m}
+  // à gauche et à droite, on reste d'abord sur la même ligne
+  for(const b of L){if(b===a)continue;const q=b.getBoundingClientRect(),dx=(q.left+q.right)/2-cx,dy=(q.top+q.bottom)/2-cy,av=(h?dx:dy)*s,ec=h?(Math.min(q.bottom,r.bottom)-Math.max(q.top,r.top)>Math.min(q.height,r.height)*.3?0:600)+Math.max(0,q.top-r.bottom,r.top-q.bottom)*4+Math.abs(dy)*.4:Math.max(0,q.left-r.right,r.left-q.right)*2+Math.abs(dx)*.3;if(av<4||h&&Math.max(q.top-r.bottom,r.top-q.bottom)>160)continue;if(av+ec<mi){mi=av+ec;m=b}}return m}
