@@ -29,18 +29,39 @@ export const penche=()=>{/* personne ne tient le volant à plus de 55 degrés pl
 export const volant=s=>-course((inc.roulis-inc.zero)/(SENS[s]||SENS.normale)[1],.09,1.15);
 
 // ------------------------------------------------------------ manette
-export const manette={active:false,id:'',av:[],crans:{}};
+export const manette={active:false,id:'',index:-1,av:{},dir:''};
 const lues=()=>{try{return[...navigator.getGamepads?.()||[]].filter(p=>p&&p.connected)}catch(e){return[]}};
 /** noms des boutons selon la marque : bas, droite, gauche, haut, gâchettes, menu */
 export const noms=()=>/054c|playstation|dualse|dualsh|^wireless controller/i.test(manette.id)?['Croix','Rond','Carré','Triangle','R2','L2','Options']:/057e|switch|joy-?con|pro controller/i.test(manette.id)?['B','A','Y','X','ZR','ZL','+']:['A','B','X','Y','RT','LT','Menu'];
+// commandes : b = bouton, a = axe (sens + ou -), h = axe à crans. Rangement habituel, remplacé action par action si la joueuse le change
+export const ACTIONS={g:'Accélérer',b:'Freiner, reculer',l:'Tourner à gauche',r:'Tourner à droite',t:'Turbo',v:'Vue',p:'Pause'};
+const HABITUEL={g:['b7','b0'],b:['b6','b1'],l:['b14','a0-'],r:['b15','a0+'],t:['b2','b5'],v:['b3'],p:['b9']};
+export const reglages={tous:{}};const regle=()=>reglages.tous[manette.id];
+export const sources=k=>{const m=regle();if(!m)return HABITUEL[k];return m[k]||HABITUEL[k].filter(c=>!Object.values(m).flat().includes(c))};
+/** appui sur une commande, de 0 à 1 */
+export function appui(p,c){const n=parseInt(c.slice(1));if(c[0]==='b'){const b=p.buttons[n];return!b?0:b.value>.06?b.value:b.pressed?1:0}const x=p.axes[n];if(x==null)return 0;
+  if(c[0]==='h')return Math.abs(x-parseFloat(c.split(':')[1]))<.12?1:0;const s=c.includes('+')?1:-1,r=parseFloat(c.split(':')[1]||0);return borne(s*(x-r)/(1-s*r),0,1)}
+const nomBouton=c=>{const n=parseInt(c.slice(1)),N=noms();if(c[0]==='b')return({0:N[0],1:N[1],2:N[2],3:N[3],4:'L1',5:'R1',6:N[5],7:N[4],9:N[6],12:'Flèche haut',13:'Flèche bas',14:'Flèche gauche',15:'Flèche droite'})[n]||'Bouton '+(n+1);return n===0?'Joystick':'Axe '+(n+1)};
+export const nomAction=k=>[...new Set(sources(k).map(nomBouton))].join(' ou ');
+/** change une commande : attend que tout soit relâché, puis prend le premier appui */
+export const apprendre={k:'',repos:null};
+function apprend(p){const a=apprendre;if(!a.repos){if(!p.buttons.some(b=>b.pressed||b.value>.3))a.repos=[...p.axes];return}
+  let c='';const i=p.buttons.findIndex(b=>b.pressed||b.value>.6);if(i>=0)c='b'+i;else{const n=p.axes.findIndex((x,i)=>Math.abs(a.repos[i])>1.05?Math.abs(x)<=1.05:Math.abs(x-a.repos[i])>.6);if(n>=0){const r=a.repos[n],x=p.axes[n];c=Math.abs(r)>1.05?`h${n}:${x.toFixed(2)}`:`a${n}${x>r?'+':'-'}${Math.abs(r)>.5?':'+Math.round(r):''}`}}
+  if(!c)return;const m=reglages.tous[manette.id]??={};for(const q in m)m[q]=m[q].filter(x=>x!==c);for(const q in m)if(!m[q].length)delete m[q];m[a.k]=[c];a.k='';a.repos=null;manette.av={};return true}
+/** ce que le navigateur voit, pour l'écran « Manette » */
+export function etat(){const L=lues();if(!('getGamepads'in navigator))return{rien:'navigateur'};const p=L.find(x=>x.index===manette.index)||L[0];if(!p)return{rien:'aucune'};
+  return{id:p.id,type:p.mapping,pris:p.buttons.map((b,i)=>b.pressed||b.value>.3?i+1:0).filter(Boolean),axes:p.axes.map(x=>+x.toFixed(1)),k:Object.keys(ACTIONS).filter(k=>sources(k).some(c=>appui(p,c)>.3))}}
 /** lit la manette ; renvoie null s'il n'y en a pas d'active, sinon l'état et les boutons qui viennent d'être appuyés */
-export function lire(){const L=lues();let p=L.find(x=>x.index===manette.index);if(manette.active&&!p){manette.active=false;manette.av=[];return{perdue:true}}
-  const bouge=x=>x.buttons.some(b=>b.pressed||b.value>.5)||x.axes.slice(0,2).some(a=>Math.abs(a)>.6);let neuve=false;
-  if(!manette.active){p=L.find(bouge);if(!p)return null;manette.active=neuve=true;manette.index=p.index;manette.id=p.id;manette.av=p.buttons.map(()=>true)}
-  const v=i=>{const b=p.buttons[i];return!b?0:b.value>.06?b.value:b.pressed?1:0},on=p.buttons.map(b=>b.pressed||b.value>.5),neuf=i=>!!on[i]&&!manette.av[i];
-  const x=p.axes[0]||0,y=p.axes[1]||0,e={neuve,g:Math.max(v(7),v(0)),b:Math.max(v(6),v(1)),t:on[2]||on[5]?1:0,ax:on[14]?1:on[15]?-1:-course(x,.14,1.35),vue:neuf(3),pause:neuf(9),ok:neuf(0),retour:neuf(1),dir:''};
+export function lire(){const L=lues();let p=L.find(x=>x.index===manette.index);if(manette.active&&!p){manette.active=false;manette.av={};return{perdue:true}}
+  const bouge=x=>x.buttons.some(b=>b.pressed||b.value>.5)||x.axes.slice(0,2).some(a=>Math.abs(a)>.6&&Math.abs(a)<=1);let neuve=false;
+  if(!manette.active){p=L.find(bouge);if(!p)return null;manette.active=neuve=true;manette.index=p.index;manette.id=p.id}
+  if(apprendre.k)return{neuve,appris:!!apprend(p),dir:''};
+  const v=k=>Math.max(0,...sources(k).map(c=>appui(p,c))),on={},neuf={},dig=(k,x)=>{on[k]=x>.5;neuf[k]=on[k]&&!manette.av[k]&&!neuve},b=n=>appui(p,'b'+n),m=regle();
+  const g=v('g'),f=v('b'),y=p.mapping==='standard'||Math.abs(p.axes[1]||0)<=1?p.axes[1]||0:0,ax=course(v('l')-v('r'),.14,1.35);
+  dig('v',v('v'));dig('p',v('p'));dig('ok',Math.max(m?.g?g:0,m&&sources('g').includes('b0')||!m||!Object.values(m).flat().includes('b0')?b(0):0));dig('non',m?.b?f:b(1));
+  const e={neuve,g,b:f,t:v('t')>.5?1:0,ax,vue:neuf.v,pause:neuf.p,ok:neuf.ok,retour:neuf.non,dir:''};
   // menus : croix ou joystick, un pas par poussée
-  const d=on[12]||y<-.6?'haut':on[13]||y>.6?'bas':on[14]||x<-.6?'gauche':on[15]||x>.6?'droite':'';if(d!==manette.dir){manette.dir=d;if(!neuve)e.dir=d}manette.av=on;return e}
+  const d=b(12)>.5||y<-.6?'haut':b(13)>.5||y>.6?'bas':ax>.6?'gauche':ax<-.6?'droite':'';if(d!==manette.dir){manette.dir=d;if(!neuve)e.dir=d}manette.av=on;return e}
 export const lacher=()=>{manette.active=false;manette.index=-1};
 /** le bouton le plus proche dans une direction */
 export function voisin(L,a,dir){const r=a.getBoundingClientRect(),cx=(r.left+r.right)/2,cy=(r.top+r.bottom)/2,h=dir==='gauche'||dir==='droite',s=dir==='bas'||dir==='droite'?1:-1;let m=null,mi=1e9;

@@ -249,3 +249,6 @@ button[aria-pressed=true]{background:var(--hot)}
 /* appareil tenu comme un volant : turbo et frein à mi-hauteur, sous les pouces */
 .incline .pad.left{display:contents}.incline #bt,.incline #bb{position:absolute;top:50%;margin-top:-32px}.incline #bt{left:calc(var(--sl) + 16px)}.incline #bb{right:calc(var(--sr) + 16px)}
 @media(min-width:700px) and (min-height:700px){.incline #bt,.incline #bb{margin-top:-44px}.incline #bt{left:calc(var(--sl) + 28px)}.incline #bb{right:calc(var(--sr) + 28px)}}
+/* écran « Manette » */
+#man{z-index:30}#man>div{width:min(620px,100%)}#mane{margin:10px 0 12px;line-height:1.35}#manl{display:grid;gap:6px}#manl button{display:flex;justify-content:space-between;align-items:center;gap:14px;background:#fff;color:var(--ink);min-height:46px;padding:6px 16px;border-radius:16px;text-align:left;box-shadow:inset 0 0 0 1.5px var(--line)}#manl b{color:var(--hot);text-align:right}#manl .on{background:var(--hot);color:#fff}#manl .on b{color:#fff}#manl .att{box-shadow:inset 0 0 0 3px #7a28f0}#manr{margin-top:10px;background:#fbe0ee;color:var(--ink)}#manb{display:block;margin-top:12px;color:var(--soft);font-size:13px;line-height:1.35;word-break:break-word}
+@media(orientation:landscape) and (max-height:480px){#manl{grid-template-columns:1fr 1fr}#manl button{min-height:40px}}

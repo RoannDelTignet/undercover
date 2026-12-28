@@ -201,18 +201,28 @@ $('pause').onclick=()=>setPause(true);$('m1').onclick=()=>setPause(false);$('m2'
 // ------------------------------------------------------------ façon de conduire, propre à chaque joueur
 const penchee=()=>G.cd==='incline'&&CO.inclinable();
 const segs=(a,L,v)=>L.map(([k,n])=>`<button data-${a}="${k}" aria-pressed="${k===v}">${n}</button>`).join('');
-function conduite(){const m=CO.manette.active,i=CO.inclinable(),n=CO.noms(),ch=segs('cd',[['','Boutons'],['incline','Inclinaison']],penchee()?'incline':'');
-  $('oc').hidden=!m&&!i;$('cond').innerHTML=m?'<b>Manette connectée</b>':ch;$('mcond').hidden=!m&&!i;
-  $('mcond').innerHTML=m?`<b>Manette</b><dl><dt>Accélérer</dt><dd>${n[4]} ou ${n[0]}</dd><dt>Freiner, reculer</dt><dd>${n[5]} ou ${n[1]}</dd><dt>Tourner</dt><dd>Flèches ou joystick</dd><dt>Turbo</dt><dd>${n[2]}</dd><dt>Vue</dt><dd>${n[3]}</dd><dt>Pause</dt><dd>${n[6]}</dd></dl>`:
+function conduite(){const m=CO.manette.active,i=CO.inclinable(),ch=segs('cd',[['','Boutons'],['incline','Inclinaison']],penchee()?'incline':'');
+  $('oc').hidden=false;$('cond').innerHTML=m?'<button data-man="1" aria-pressed="true">Manette connectée</button>':i?ch:'<button aria-pressed="true">Clavier</button><button data-man="1">Manette</button>';$('mcond').hidden=false;
+  $('mcond').innerHTML=m?`<b>Manette</b><dl>${['g','b','t','v','p'].map(k=>`<dt>${CO.ACTIONS[k]}</dt><dd>${CO.nomAction(k)}</dd>`).join('')}</dl><button data-man="1">Voir ou changer les boutons</button>`:!i?'<button data-man="1">Jouer avec une manette</button>':
     `<div class="opt"><span>Conduite</span><div class="seg">${ch}</div></div>${penchee()?`<div class="opt"><span>Sensibilité</span><div class="seg">${segs('se',Object.entries(CO.SENS).map(([k,[n]])=>[k,n]),G.se||'normale')}</div></div><button data-z="1">Recentrer : tenir l'appareil droit et toucher ici</button>`:''}`;
   document.body.classList.toggle('manette',m);document.body.classList.toggle('incline',!m&&penchee())}
 /** met l'inclinaison en marche, pendant un appui ; sinon retour aux boutons */
 async function armer(){if(await CO.autoriser())return true;G.cd='';save();conduite();toast('L\'inclinaison n\'est pas disponible ou pas autorisée. Tu conduis avec les boutons.');return false}
-const choixConduite=async e=>{const b=e.target.closest('button');if(!b)return;const{cd,se,z}=b.dataset;if(cd!=null){G.cd=cd;save();conduite();if(cd&&await armer())toast('Penche l\'appareil pour tourner, comme un volant.')}else if(se){G.se=se;save();conduite()}else if(z){CO.recentrer();b.textContent='C\'est centré'}};$('cond').onclick=$('mcond').onclick=choixConduite;
+const choixConduite=async e=>{const b=e.target.closest('button');if(!b)return;const{cd,se,z,man}=b.dataset;if(man){ecranManette();return}if(cd!=null){G.cd=cd;save();conduite();if(cd&&await armer())toast('Penche l\'appareil pour tourner, comme un volant.')}else if(se){G.se=se;save();conduite()}else if(z){CO.recentrer();b.textContent='C\'est centré'}};$('cond').onclick=$('mcond').onclick=choixConduite;
+// écran « Manette » : ce que le navigateur voit, et le choix de chaque bouton
+let vuM='';function ecranManette(){vuM='';CO.apprendre.k='';$('man').hidden=false;peintManette()}
+function peintManette(){const e=CO.etat(),m=!e.rien,k=CO.apprendre.k,s=JSON.stringify([e,k,CO.manette.active]);if(s===vuM)return;vuM=s;
+  $('mane').textContent=e.rien==='navigateur'?'Ce navigateur ne sait pas lire les manettes. Essaie avec Chrome ou Safari à jour.':!m?'Aucune manette pour le moment. Relie-la à l\'appareil, clique dans cette page, puis appuie sur un de ses boutons.':k?`Appuie maintenant sur le bouton pour : ${CO.ACTIONS[k].toLowerCase()}.`:'Manette reconnue. Appuie sur ses boutons : la ligne correspondante s\'allume. Pour changer un bouton, touche sa ligne.';
+  $('manl').innerHTML=m?Object.entries(CO.ACTIONS).map(([i,n])=>`<button data-k="${i}" class="${k===i?'att':e.k.includes(i)?'on':''}"><span>${n}</span><b>${k===i?'…':esc(CO.nomAction(i))}</b></button>`).join(''):'';$('manr').hidden=!m||!CO.reglages.tous[CO.manette.id];
+  $('manb').textContent=m?`Vu par le navigateur : ${e.id}. Rangement : ${e.type||'inconnu'}. Boutons appuyés : ${e.pris.join(', ')||'aucun'}. Joysticks : ${e.axes.join(' / ')||'aucun'}.`:''}
+$('manl').onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k&&CO.manette.active){CO.apprendre.k=CO.apprendre.k===k?'':k;CO.apprendre.repos=null}else if(k)toast('Appuie d\'abord sur un bouton de la manette.')};
+$('manr').onclick=()=>{delete CO.reglages.tous[CO.manette.id];vuM='';save();conduite()};const fermeManette=()=>{CO.apprendre.k='';$('man').hidden=true;conduite()};$('manx').onclick=fermeManette;$('man').addEventListener('click',e=>{if(e.target===$('man'))fermeManette()});
+CO.reglages.tous=G.boutons??={};addEventListener('gamepadconnected',()=>{if(!CO.manette.active)toast('Manette détectée : appuie sur un bouton')});
 // manette : la course, puis les menus avec la croix ; le garage reste au doigt ou à la souris
 const FEUILLES=['recs','podium','pil','jou','parc','menu','pick'],RETOUR={recs:'recx',pil:'pilx',jou:'joux',pick:'pickx',menu:'m1'};let vise=null;
 const viser=b=>{vise?.classList.remove('vise');vise=b;if(b){b.classList.add('vise');b.scrollIntoView({block:'nearest',inline:'nearest'})}};
 function pilotage(){const e=CO.lire(),I=race?.input;
+  if(!$('man').hidden){if(e?.neuve)conduite();if(e?.appris){save();conduite()}else if(e?.pause&&!e.neuve){fermeManette();return}peintManette();if(!e?.perdue)return}
   if(e?.perdue){viser(null);conduite();if(race){I.g=I.ax=null;I.b=I.t=0;if(!paused)setPause(true)}toast('Manette déconnectée. Tu peux continuer avec les boutons.');return}
   if(!e){if(I){if(race.phase!=='race'&&penchee())CO.caler();I.g=null;I.ax=penchee()&&CO.penche()?CO.volant(G.se):null;document.body.classList.toggle('incline',I.ax!=null)}return}
   if(e.neuve){conduite();toast('Manette connectée')}
