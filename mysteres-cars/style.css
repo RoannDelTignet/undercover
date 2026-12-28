@@ -236,11 +236,11 @@ button[aria-pressed=true]{background:var(--hot)}
 @media(orientation:landscape) and (max-width:760px){#gre span{display:none}#gj button{padding:2px 9px 2px 8px;gap:6px;font-size:15px}#gj b{max-width:5em}}
 
 /* ---- choix du garage dans la scène */
-#gch{position:fixed;z-index:1;left:calc(var(--sl) + 12px);right:calc(var(--sr) + 72px);display:flex;gap:4px;padding:4px;width:max-content;max-width:calc(100% - var(--sl) - var(--sr) - 84px);background:rgba(255,247,251,.93);border-radius:16px;overflow-x:auto;scrollbar-width:none}#gch::-webkit-scrollbar{display:none}
+#gcx{position:fixed;z-index:1;left:calc(var(--sl) + 12px);max-width:calc(100% - var(--sl) - var(--sr) - 84px);display:flex;gap:6px;align-items:center}#gch{display:flex;gap:4px;padding:4px;min-width:0;background:rgba(255,247,251,.93);border-radius:16px;overflow-x:auto;scrollbar-width:none}#gch[hidden],#gj[hidden]{display:none}#gch::-webkit-scrollbar{display:none}
 #gch button{flex:none;width:52px;height:44px;min-height:0;padding:3px;background:none;border-radius:13px}#gch img{display:block;width:100%;height:100%;object-fit:cover;border-radius:10px;pointer-events:none}#gch button[aria-pressed=true]{background:var(--grad)}
-@media(orientation:landscape){#gch{left:calc(var(--sl) + 16px);right:auto;max-width:calc(100% - var(--sl) - var(--pw) - 90px)}}
-@media(min-width:700px) and (min-height:700px){#gch{left:18px;padding:6px;gap:6px;border-radius:20px}#gch button{width:76px;height:58px;border-radius:16px}#gch img{border-radius:13px}}
-@media(min-width:700px) and (min-height:700px) and (orientation:landscape){#gch{max-width:calc(100% - var(--pw) - 116px)}}
+@media(orientation:landscape){#gcx{left:calc(var(--sl) + 16px);max-width:calc(100% - var(--sl) - var(--pw) - 90px)}}
+@media(min-width:700px) and (min-height:700px){#gcx{left:18px;gap:8px}#gch{padding:6px;gap:6px;border-radius:20px}#gch button{width:76px;height:58px;border-radius:16px}#gch img{border-radius:13px}}
+@media(min-width:700px) and (min-height:700px) and (orientation:landscape){#gcx{max-width:calc(100% - var(--pw) - 116px)}}
 /* façons de conduire : inclinaison et manette */
 .manette .pad,.incline .pad.right{display:none}.opt .seg>b{padding:8px 14px;color:var(--hot);font-weight:600;white-space:nowrap}
 .vise{outline:4px solid #7a28f0!important;outline-offset:2px;position:relative;z-index:1}
@@ -254,3 +254,13 @@ button[aria-pressed=true]{background:var(--hot)}
 @media(orientation:landscape) and (max-height:480px){#manl{grid-template-columns:1fr 1fr}#manl button{min-height:40px}}
 
 #manh{margin:10px 0;line-height:1.35;font-size:.9em;color:var(--soft)}#coul h3:first-child{margin-top:14px}#coul:empty{display:none}.sw .vise{border-radius:50%}
+/* boutons dépliants du garage */
+#gjx{position:relative}#gjb,#gcb{display:flex;align-items:center;gap:8px;flex:none;min-height:46px;padding:4px 10px 4px 5px;background:rgba(255,247,251,.94);color:var(--ink);border-radius:999px;font-size:16px;font-weight:600}
+#gjb b,#gcb b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:8em}#gjb img,#gjb i{width:36px;height:36px;flex:none;border-radius:50%;background:var(--pc,var(--doux))}#gjb i{display:grid;place-content:center;font-style:normal;color:var(--hot)}
+#gcb{border-radius:16px;padding:4px 8px 4px 4px;min-height:52px}#gcb img{width:52px;height:42px;object-fit:cover;border-radius:12px;pointer-events:none}
+.chv{width:22px;height:22px;flex:none;fill:none;stroke:var(--hot);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s}#gcb .chv{transform:rotate(-90deg)}[aria-expanded=true]>.chv{transform:rotate(180deg)}#gcb[aria-expanded=true] .chv{transform:rotate(90deg)}#gcb[aria-expanded=true] b{display:none}
+#gj{position:absolute;z-index:3;top:calc(100% + 6px);left:0;flex-direction:column;align-items:stretch;padding:6px;border-radius:24px;box-shadow:0 10px 34px rgba(80,10,90,.35)}#gj button{border-radius:18px;padding-right:22px!important}#gj button+button:before{left:12px;right:12px;top:0;bottom:auto;width:auto;height:1.5px}#gj #gre span{display:inline}#gj #gre svg{margin:0 5px}#gju>svg{margin:0 5px}
+@media(min-width:700px) and (min-height:700px){#gjb,#gcb{min-height:58px;font-size:20px;gap:10px;padding-right:14px}#gjb img,#gjb i{width:48px;height:48px}#gcb{min-height:70px;border-radius:20px;padding:6px 12px 6px 6px}#gcb img{width:76px;height:58px;border-radius:15px}.chv{width:26px;height:26px}#gj #gre svg,#gju>svg{margin:0 8px}}
+#gj #gju b,#gj #gpl b{max-width:9em}
+/* téléphone en largeur : peu de hauteur, le menu se déplie en ligne */@media(orientation:landscape) and (max-height:480px){#gj{flex-direction:row;padding:3px}#gj button{padding-right:12px!important}#gj button+button:before{left:0;right:auto;top:9px;bottom:9px;width:1.5px;height:auto}#gj #gju b,#gj #gpl b{max-width:5.5em}}
+@media(orientation:landscape) and (max-width:760px) and (max-height:480px){#gj #gre span{display:none}#gj #gju b,#gj #gpl b{max-width:4.6em}}

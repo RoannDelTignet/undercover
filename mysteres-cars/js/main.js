@@ -50,9 +50,13 @@ const table=new T.Group();sc.add(table); // plateau : seul élément qui tourne,
 const sun=new T.DirectionalLight(0xffffff,1.5);sun.position.set(3.5,9,3);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4,far:20});sun.shadow.radius=5;sun.shadow.normalBias=.03;sc.add(sun);
 const hemi=new T.HemisphereLight(0xffffff,0x888888,.6);sc.add(hemi);
 // Choix du garage dans la scène, juste au-dessus des barres de performance.
-function choixGarage(){const l=$('gch');if(!l.firstChild)l.innerHTML=Object.entries(DECORS).map(([k,d])=>`<button data-d="${k}" aria-label="${esc(d.name)}"><img alt="" src="tex/decor-${k}.jpg"></button>`).join('');for(const b of l.children){const v=b.dataset.d===G.decor;press(b,v);if(v)l.scrollLeft=b.offsetLeft-(l.clientWidth-b.offsetWidth)/2}}
+function choixGarage(){const l=$('gch');$('gcb').innerHTML=`<img alt="" src="tex/decor-${G.decor}.jpg"><b>Garage</b>${CHEV}`;$('gcb').setAttribute('aria-label',`Garage : ${DECORS[G.decor].name}. Changer`);if(!l.firstChild)l.innerHTML=Object.entries(DECORS).map(([k,d])=>`<button data-d="${k}" aria-label="${esc(d.name)}"><img alt="" src="tex/decor-${k}.jpg"></button>`).join('');for(const b of l.children){const v=b.dataset.d===G.decor;press(b,v);if(v)l.scrollLeft=b.offsetLeft-(l.clientWidth-b.offsetWidth)/2}}
+// deux boutons dépliants au garage : un seul ouvert à la fois, refermé en touchant ailleurs
+const DEPLI={gjb:'gj',gcb:'gch'},deplier=(i,v)=>{for(const b in DEPLI){const o=b===i&&v;$(DEPLI[b]).hidden=!o;$(b).setAttribute('aria-expanded',o)}if(i==='gcb'&&v)choixGarage()};
+for(const b in DEPLI)$(b).onclick=()=>deplier(b,$(DEPLI[b]).hidden);
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#gjx,#gcx'))deplier()});addEventListener('keydown',e=>{if(e.key==='Escape')deplier()});$('gj').addEventListener('click',()=>deplier());
 $('gch').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.d===G.decor)return;Son.wake();setDecor(b.dataset.d);save();if(tab==='decor')panel();toast(DECORS[G.decor].name)};
-new ResizeObserver(()=>{const t=$('stats').getBoundingClientRect().top;if(t)$('gch').style.bottom=innerHeight-t+8+'px'}).observe($('stats'));
+new ResizeObserver(()=>{const t=$('stats').getBoundingClientRect().top;if(t)$('gcx').style.bottom=innerHeight-t+8+'px'}).observe($('stats'));
 let decor=null;function setDecor(k){if(!DECORS[k])k='sakura';G.decor=k;if(decor){sc.remove(decor.group);if(decor.spin)table.remove(decor.spin);decor.dispose()}decor=buildDecor(k,R);sc.add(decor.group);if(decor.spin)table.add(decor.spin);sc.environment=decor.env;const dk=decor;dk.ready?.then(()=>{if(decor===dk)sc.environment=dk.env});const d=decor.def;sc.environmentIntensity=d.env;sc.background=new T.Color(d.bg);sun.color.set(d.sun[0]);sun.intensity=d.sun[1];hemi.color.set(d.hemi[0]);hemi.groundColor.set(d.hemi[1]);hemi.intensity=d.hemi[2];R.toneMappingExposure=d.exp;document.body.dataset.decor=k;choixGarage()}
 let car=null,assise=null,tw=[],race=null,paused=false,enCourse=false;
 let douce=false;function rebuild(anim){if(anim){douce=anim==='body';if(douce)Son.fee()}const c=me();if(car)table.remove(car);car=buildCar(c.cfg,{on:c.on});table.add(car);assise=c.on.includes('body')?asseoir(pil(),c.cfg.body):null;if(assise)car.add(assise);
@@ -108,7 +112,10 @@ let tt;function toast(m){$('toast').textContent=m;$('toast').classList.add('on')
 const missing=()=>NEED.filter(k=>!me().on.includes(k)).map(k=>CATS.find(c=>c[0]===k)[1].toLowerCase());
 // au garage : qui joue, et les records
 function pastille(){const j=joueur(),p=G.pilote||enGP()?PILOTES[pil()]:null;$('gju').innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.500c.8-4.200 4-6 8-6s7.200 1.800 8 6"/></svg><span><small>Joueur</small><b>${j?esc(j.n):'Qui joue ?'}</b></span>`;$('gju').setAttribute('aria-label',j?`Joueur : ${j.n}. Changer`:'Choisir le joueur');
-  $('gpl').innerHTML=`${p?tete(pil()):'<i>?</i>'}<span><small>Pilote</small><b>${p?p.n:'Choisir'}</b></span>`;$('gpl').setAttribute('aria-label',p?`Pilote : ${p.n}. Changer`:'Choisir la pilote')}
+  $('gpl').innerHTML=`${p?tete(pil()):'<i>?</i>'}<span><small>Pilote</small><b>${p?p.n:'Choisir'}</b></span>`;$('gpl').setAttribute('aria-label',p?`Pilote : ${p.n}. Changer`:'Choisir la pilote');
+  // le bouton fermé dit déjà qui joue, et avec quelle pilote
+  $('gjb').innerHTML=`${p?tete(pil()):'<i>?</i>'}<b>${j?esc(j.n):'Qui joue ?'}</b>${CHEV}`;$('gjb').setAttribute('aria-label',`Joueur${j?' '+j.n:''}, pilote${p?' '+p.n:''} et records`)}
+const CHEV='<svg class="chv" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.500l6 6 6-6"/></svg>';
 function head(){pastille();const c=me();$('name').value=c.cfg.name;{const n=G.cars.length;$('slot').innerHTML=`Mes voitures <b>${n}/7</b>`;$('prev').hidden=$('next').hidden=n<2}const st=stats(c.cfg),ok=!missing().length;$('stats').innerHTML=STATS.map((n,i)=>`<div>${n}<i><u style="width:${ok?st[i]/MAXI*100:0}%"></u></i></div>`).join('');$('go').classList.toggle('wait',!ok)}
 // un onglet qui n'aurait que « Aucun » ne sert à rien (l'avant du buggy)
 const choix=k=>CATS.find(x=>x[0]===k)?.[2].filter(([i])=>fits(me().cfg.body,k,i)).length>1;
@@ -246,6 +253,8 @@ function garageManette(e){const liste=!$('mlist').hidden,Z=liste?$('mlist'):$('g
   if(e.rx){taz+=e.rx*.045;idle=-8}
   if(e.pause){viser(null);$('go').click();return}
   if(liste&&e.retour){$('mus').click();viser($('mus'));return}
+  // un bouton déplié : B le referme
+  const dep=e.retour&&Object.keys(DEPLI).find(b=>!$(DEPLI[b]).hidden);if(dep){deplier();viser($(dep));return}
   // d'un onglet, ou d'une pièce, à l'autre
   const pas=(e.rb||e.rt?1:0)-(e.lb||e.lt?1:0);if(pas&&!liste){const O=e.lb||e.rb,B=O?[...document.querySelectorAll('[data-t]')]:[...$('cats').children].filter(b=>b.offsetParent);if(B.length){B[(B.findIndex(b=>b.getAttribute('aria-pressed')==='true')+pas+B.length)%B.length].click();viser(choisi($('opts')))}return}
   if(!vise){if(e.dir||e.ok)viser(choisi(liste?Z:$('opts'))||l[0]);return}
