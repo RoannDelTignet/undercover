@@ -241,3 +241,11 @@ button[aria-pressed=true]{background:var(--hot)}
 @media(orientation:landscape){#gch{left:calc(var(--sl) + 16px);right:auto;max-width:calc(100% - var(--sl) - var(--pw) - 90px)}}
 @media(min-width:700px) and (min-height:700px){#gch{left:18px;padding:6px;gap:6px;border-radius:20px}#gch button{width:76px;height:58px;border-radius:16px}#gch img{border-radius:13px}}
 @media(min-width:700px) and (min-height:700px) and (orientation:landscape){#gch{max-width:calc(100% - var(--pw) - 116px)}}
+/* façons de conduire : inclinaison et manette */
+.manette .pad,.incline .pad.right{display:none}.opt .seg>b{padding:8px 14px;color:var(--hot);font-weight:600;white-space:nowrap}
+.vise{outline:4px solid #7a28f0!important;outline-offset:2px;position:relative;z-index:1}
+#mcond{margin:12px 0 0;padding:10px 14px;background:#fff;border-radius:20px;display:grid;gap:8px}#mcond[hidden],#oc[hidden]{display:none}#mcond>b{color:var(--hot)}#mcond dl{margin:0;font-size:17px;gap:3px 14px}#mcond .opt>span{min-width:92px}#mcond .opt .seg{flex:1}#mcond .opt .seg button{flex:1}#mcond>button{background:#fbe0ee;color:var(--ink);min-height:44px}
+@media(orientation:landscape) and (max-height:480px){#menu:not(.fin):has(#mcond:not([hidden])) .mini{width:min(780px,100%);display:grid;grid-template-columns:1fr 1fr;gap:0 20px;align-items:start}#menu:not(.fin) #mt{grid-column:1/3}#menu:not(.fin) #mp:empty{display:none}#menu:not(.fin) #mp{grid-column:1/3}#menu:not(.fin):has(#mcond:not([hidden])) .col{margin-top:12px;grid-row:3;grid-column:1}#menu:not(.fin) #mcond{grid-row:3;grid-column:2}#menu:not(.fin) #cred{grid-column:1/3}#menu:not(.fin) .col button{min-height:40px;padding:6px 14px}#mcond .opt{flex-wrap:wrap;gap:2px 8px}#mcond .opt .seg{flex:1 1 100%}}
+/* appareil tenu comme un volant : turbo et frein à mi-hauteur, sous les pouces */
+.incline .pad.left{display:contents}.incline #bt,.incline #bb{position:absolute;top:50%;margin-top:-32px}.incline #bt{left:calc(var(--sl) + 16px)}.incline #bb{right:calc(var(--sr) + 16px)}
+@media(min-width:700px) and (min-height:700px){.incline #bt,.incline #bb{margin-top:-44px}.incline #bt{left:calc(var(--sl) + 28px)}.incline #bb{right:calc(var(--sr) + 28px)}}
