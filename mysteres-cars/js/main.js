@@ -76,18 +76,22 @@ function garageFrame(dt){idle+=dt;if(idle>0&&G.tourne)taz+=dt*.12;const k=1-Math
   assise?.userData.vie(Math.sin(tp+=dt*.8)*.5,dt);decor?.update(cam.position,dt);let hit=false;for(const x of tw){const b=x.t;x.t+=dt*2.1;const t=Math.min(1,Math.max(0,x.t));x.o.position.copy(x.p).addScaledVector(x.f,1-ease(t));if(b<.62&&x.t>=.62)hit=true}if(hit&&!douce)Son.clank(.8+Math.random()*.3);tw=tw.filter(x=>x.t<1);R.render(sc,cam)}
 // ------------------------------------------------------------ vignettes des pièces
 let tr=null;const thumbs={};
-const vueVoiture=c=>{const k='v'+JSON.stringify({...c,name:''});return thumbs[k]??=vignette('body',()=>buildCar({...c,name:''}))};
-// une teinte par carrosserie dans la liste ; la voiture de la joueuse garde ses couleurs
-const VIVES=Object.fromEntries(Object.entries({supercar:['#7a28f0'],gt:['#f0126e'],cabrio:['#08aeb0','#ffffff'],suv:['#ff5a3c','#ffffff'],buggy:['#ffa800'],berline:['#2263ff'],limousine:['#ff74b8','#ffffff']}).map(([k,[c1,c2]])=>[k,{c1,f1:'metal',c2:c2||'#2a2c30',f2:'brillant',cs:'#fff0f6',cj:'#e2e5ea'}]));
+const vueVoiture=c=>{const k='v'+JSON.stringify({...c,name:''});return garde(k,()=>vignette('body',()=>buildCar({...c,name:''})))};
+// les images déjà dessinées sont gardées, les plus anciennes sont oubliées
+function garde(k,faire){if(thumbs[k])return thumbs[k];const K=Object.keys(thumbs);if(K.length>150)for(const x of K.slice(0,50))delete thumbs[x];return thumbs[k]=faire()}
+// les miniatures reprennent les couleurs de la voiture affichée ; chaque carrosserie est montrée telle qu'elle sera une fois choisie, avec l'équipement qui s'y adapte
+const TEINTES=['c1','f1','c2','f2','motif','cj','fj','cp','ce','cs','cv','ca','cg'],teintes=()=>{const c=me().cfg,o={};for(const k of TEINTES)if(c[k]!==undefined)o[k]=c[k];return o};
 // jantes, pneus et moteurs seuls ; les autres pièces posées sur la carrosserie choisie, vue de près, sans la pièce pour « Aucun » et « Lisse »
-const SEULES=['body','jante','pneu','mot'],cleVue=(cat,id)=>cat+id+(SEULES.includes(cat)?'':'@'+me().cfg.body);
-function thumb(cat,id){const body=me().cfg.body;return thumbs[cleVue(cat,id)]??=cat==='body'?vignette(cat,()=>buildCar({body:id,...VIVES[id],name:''},{on:NEED})):SEULES.includes(cat)?vignette(cat,()=>single(id,{ca:'#d11b52',c1:'#d11b52',c2:'#d11b52',f2:'brillant'})):vignette(cat,()=>buildCar({body,...VIVES[body],c2:body==='buggy'?'#2a2c30':'#fff',ca:'#fff',cg:'#fff',name:'',avant:'',capot:'',toit:'',ailes:'',aileron:'',echap:'echap1',jante:'jante1',pneu:FITS[body].pneu?.[0]||'pneu1',[cat]:id}),zone(cat,id,body))}
+const SEULES=['body','jante','pneu','mot'];
+function thumb(cat,id){const c=me(),body=c.cfg.body,C=teintes();
+  if(cat==='body'){const v={...c.cfg,body:id,name:''},on=[...new Set([...NEED,...c.on])];adapt(v);return garde('b'+JSON.stringify([v,on]),()=>vignette(cat,()=>buildCar(v,{on})))}
+  const seule=SEULES.includes(cat);return garde(cat+id+(seule?'':'@'+body)+JSON.stringify(C),()=>seule?vignette(cat,()=>single(id,C)):vignette(cat,()=>buildCar({body,...C,name:'',avant:'',capot:'',toit:'',ailes:'',aileron:'',echap:'echap1',jante:c.cfg.jante,pneu:c.cfg.pneu,[cat]:id}),zone(cat,id,body)))}
 /** la partie de la voiture à montrer : la même pour toutes les pièces d'un onglet, pour voir ce qui change */
 function zone(cat,id,body){const b=new T.Box3(),lat=id==='echap4';for(const[i]of CATS.find(x=>x[0]===cat)[2])if(i&&fits(body,cat,i)&&(i==='echap4')===lat)b.expandByObject(single(i,{body}));
   if(cat==='ailes'){b.min.x=Math.max(b.min.x,b.max.x-.45);b.min.z=Math.max(b.min.z,b.max.z-1.05);b.expandByScalar(.12)}if(cat==='avant'){b.max.y+=.45;b.min.z-=.8}if(lat)b.min.x=Math.max(b.min.x,b.max.x-.5);
   const q=b.getSize(new T.Vector3()),m=lat?[.1,.3,.75]:[.55,.35,.5];b.expandByVector(new T.Vector3(...m.map((v,i)=>Math.max(0,v-q.getComponent(i))/(i||!lat?2:1))));b.lat=lat;return b}
 const PRES={avant:[1.6,.75,3],capot:[1.5,1.9,2.6],toit:[2.2,1.5,2.6],ailes:[3,.7,1.9],aileron:[-1.9,1.05,-2.8],echap:[1.5,.45,-2.6]};
-function vignette(cat,faire,pres){if(!tr){const c=document.createElement('canvas');tr={r:new T.WebGLRenderer({canvas:c,antialias:true,alpha:true,preserveDrawingBuffer:true}),s:new T.Scene(),c:new T.PerspectiveCamera(24,16/11,.05,60)};tr.r.setSize(240,165,false);tr.r.toneMapping=T.ACESFilmicToneMapping;tr.s.environment=studio(tr.r);const l=new T.DirectionalLight(0xffffff,1.6);l.position.set(3,6,4);tr.s.add(l)}
+function vignette(cat,faire,pres){if(!tr){const c=document.createElement('canvas');tr={r:new T.WebGLRenderer({canvas:c,antialias:true,alpha:true,preserveDrawingBuffer:true}),s:new T.Scene(),c:new T.PerspectiveCamera(24,16/11,.05,60)};tr.r.setSize(240,165,false);tr.r.toneMapping=T.ACESFilmicToneMapping;tr.s.environment=studio(tr.r);tr.s.environmentIntensity=.5;tr.r.toneMappingExposure=.9;const l=new T.DirectionalLight(0xffffff,1.3);l.position.set(3,6,4);tr.s.add(l)}
   const o=faire();if(cat==='jante'||cat==='pneu'){o.rotation.y=cat==='jante'?.3:.62;/* l'intérieur se voit aussi */o.traverse(m=>{if(m.isMesh)for(const x of[].concat(m.material))x.side=T.DoubleSide})}
   tr.s.add(o);o.updateMatrixWorld(true);const b=pres||new T.Box3().setFromObject(o),c=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3());const d=pres?pres.lat?[3,.7,-1.4]:PRES[cat]:{mot:[2.5,.9,-3],body:[3,1,3.2],jante:[3,.35,1.2],pneu:[3,.35,1.6]}[cat],v=new T.Vector3(...d).normalize();
   // cadrage : la boîte englobante projetée remplit la vignette
