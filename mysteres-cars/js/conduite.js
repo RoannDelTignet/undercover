@@ -5,18 +5,27 @@ const course=(x,vide,p)=>{const a=Math.abs(x);return a<=vide?0:Math.sign(x)*Math
 
 // ------------------------------------------------------------ inclinaison
 export const SENS={douce:['Douce',34],normale:['Normale',25],vive:['Vive',17]};
-const inc={pret:false,ecoute:false,vu:0,sans:0,roulis:0,zero:0};
+const inc={pret:false,ecoute:false,vu:0,sans:0,roulis:0,zero:0,h:[0,0],axe:null,fort:0};
 export const inclinable=()=>'DeviceOrientationEvent'in self&&matchMedia('(pointer:coarse)').matches;
-/** angle du volant, en degrés, positif à droite. La verticale est ramenée dans le repère de l'écran, quel que soit le sens de l'appareil */
-export function roulis(beta,gamma,angle){const r=Math.PI/180,b=beta*r,g=gamma*r,a=angle*r,x=-Math.cos(b)*Math.sin(g),y=Math.sin(b);return Math.asin(borne(-(x*Math.cos(a)-y*Math.sin(a)),-1,1))/r}
-function recu(e){if(e.beta==null||e.gamma==null)return;inc.vu=1;inc.sans=0;inc.roulis=roulis(e.beta,e.gamma,screen.orientation?.angle??self.orientation??0)}
+// Le sens de l'appareil se lit sur la pesanteur, pas sur l'angle annoncé par le navigateur : certains iPad annoncent 0 alors qu'ils sont tenus en largeur.
+/** direction du haut dans le plan de l'écran, repère de l'appareil */
+export function haut(beta,gamma){const r=Math.PI/180,b=beta*r,g=gamma*r;return[-Math.cos(b)*Math.sin(g),Math.sin(b)]}
+/** le côté de l'appareil qui est en haut ; presque à plat, on se fie à la forme de l'écran ; null si on ne peut pas savoir */
+export const cote=([x,y])=>Math.hypot(x,y)<.35?(innerWidth>innerHeight?(Math.abs(x)>.08?[Math.sign(x),0]:null):Math.abs(y)>.08?[0,Math.sign(y)]:null):Math.abs(x)>Math.abs(y)?[Math.sign(x),0]:[0,Math.sign(y)];
+/** angle du volant, en degrés, positif à droite, pour un côté du haut donné */
+export const roulis=([x,y],[hx,hy])=>-Math.asin(borne(x*hy-y*hx,-1,1))*180/Math.PI;
+const lit=()=>{inc.axe??=cote(inc.h);inc.roulis=inc.axe?roulis(inc.h,inc.axe):0};
+/** avant le départ : retrouve le sens dans lequel l'appareil est tenu */
+export const caler=()=>{if(inc.vu){inc.axe=cote(inc.h)||inc.axe;lit()}};
+function recu(e){if(e.beta==null||e.gamma==null)return;inc.vu=1;inc.sans=0;inc.h=haut(e.beta,e.gamma);lit()}
+const tourne=()=>{inc.axe=null;inc.zero=0};addEventListener('orientationchange',tourne);self.screen?.orientation?.addEventListener?.('change',tourne);
 /** à appeler pendant un appui : l'appareil demande l'autorisation la première fois */
 export async function autoriser(){try{const D=self.DeviceOrientationEvent;if(D?.requestPermission&&!inc.pret&&await D.requestPermission()!=='granted')return false}catch(e){return false}
   inc.pret=true;if(!inc.ecoute){inc.ecoute=true;addEventListener('deviceorientation',recu)}
   for(let i=0;i<15&&!inc.vu;i++)await new Promise(r=>setTimeout(r,100));return!!inc.vu}
-export const recentrer=()=>{inc.zero=borne(inc.roulis,-40,40)};
+export const recentrer=()=>{caler();inc.zero=borne(inc.roulis,-40,40)};
 // compté en images : un court blocage de l'appareil ne fait pas revenir les flèches
-export const penche=()=>inc.vu>0&&inc.sans++<90;
+export const penche=()=>{/* personne ne tient le volant à plus de 55 degrés plus d'une seconde : le sens a changé, on le relit */if(Math.abs(inc.roulis)>55){if(++inc.fort>60){inc.fort=0;inc.zero=0;caler()}}else inc.fort=0;return inc.vu>0&&inc.sans++<90};
 export const volant=s=>-course((inc.roulis-inc.zero)/(SENS[s]||SENS.normale)[1],.09,1.15);
 
 // ------------------------------------------------------------ manette

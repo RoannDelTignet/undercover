@@ -214,7 +214,7 @@ const FEUILLES=['recs','podium','pil','jou','parc','menu','pick'],RETOUR={recs:'
 const viser=b=>{vise?.classList.remove('vise');vise=b;if(b){b.classList.add('vise');b.scrollIntoView({block:'nearest',inline:'nearest'})}};
 function pilotage(){const e=CO.lire(),I=race?.input;
   if(e?.perdue){viser(null);conduite();if(race){I.g=I.ax=null;I.b=I.t=0;if(!paused)setPause(true)}toast('Manette déconnectée. Tu peux continuer avec les boutons.');return}
-  if(!e){if(I){I.g=null;I.ax=penchee()&&CO.penche()?CO.volant(G.se):null;document.body.classList.toggle('incline',I.ax!=null)}return}
+  if(!e){if(I){if(race.phase!=='race'&&penchee())CO.caler();I.g=null;I.ax=penchee()&&CO.penche()?CO.volant(G.se):null;document.body.classList.toggle('incline',I.ax!=null)}return}
   if(e.neuve){conduite();toast('Manette connectée')}
   const f=FEUILLES.find(i=>$(i)&&!$(i).hidden);
   if(!f){viser(null);if(race){Object.assign(I,{g:e.g,b:e.b>.1?e.b:0,t:e.t,ax:e.ax});if(e.vue)race.view();if(e.pause)setPause(true)}else if(e.pause&&!$('garage').hidden)$('go').click();return}
