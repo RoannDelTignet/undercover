@@ -20,7 +20,10 @@ let pl=null;export function rain(k){if(!C)return;if(!pl){if(k<=0)return;const n=
 export function rainStop(){if(pl){pl.n.stop();pl.a.disconnect();pl=null}}
 export function beep(f=520,d=.18){if(!C)return;const t=C.currentTime,o=C.createOscillator(),a=C.createGain();o.type='square';o.frequency.value=f;a.gain.setValueAtTime(.16,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(M);o.start(t);o.stop(t+d)}
 // moteur de la voiture (voir moteurs.js), pneus et vent
-export function engineStart(kind,body){engineStop();if(!C)return;const mo=allumer(C,M,body,{electrique:kind==='moteur1',turbo:kind==='moteur3'}),mk=(type,fr,q)=>{const n=noise(),b=C.createBiquadFilter(),a=C.createGain();b.type=type;b.frequency.value=fr;b.Q.value=q;a.gain.value=0;n.connect(b).connect(a).connect(M);n.start();return{n,a,b}};eng={mo,b:boite(),t:C.currentTime,sk:mk('bandpass',1150,3),wi:mk('lowpass',500,.5)}}
+/** au garage : un petit coup d'accélérateur pour entendre le moteur choisi */
+let vr=null;const vroumFin=()=>{if(!vr)return;clearInterval(vr.i);vr.mo.couper();vr=null;if(!eng)musicDuck(false)};
+export function vroum(kind,body){vroumFin();if(!C||eng||!on)return;const mo=allumer(C,M,body,kind),t0=C.currentTime;let p=t0;musicDuck(true);vr={mo,i:setInterval(()=>{const t=C.currentTime,s=t-t0,dt=Math.min(.1,t-p);if(dt<=0)return;p=t;if(s>3.1){vroumFin();return}const g=s>.35&&s<.8||s>1.25&&s<2.3;mo.regler(g?(s<1?.55:Math.min(1,.35+(s-1.25)*.75)):.02+.5*Math.exp(-(s<1.25?s-.8:s-2.3)*2.6)*(s>.8),g?1:0,dt)},16)}}
+export function engineStart(kind,body){vroumFin();engineStop();if(!C)return;const mo=allumer(C,M,body,kind),mk=(type,fr,q)=>{const n=noise(),b=C.createBiquadFilter(),a=C.createGain();b.type=type;b.frequency.value=fr;b.Q.value=q;a.gain.value=0;n.connect(b).connect(a).connect(M);n.start();return{n,a,b}};eng={mo,b:boite(kind),t:C.currentTime,sk:mk('bandpass',1150,3),wi:mk('lowpass',500,.5)}}
 export function engine(v,load,slip,off){if(!eng||!C)return;const t=C.currentTime,dt=Math.min(.1,Math.max(.001,t-eng.t));eng.t=t;const q=eng.b(v);eng.mo.regler(q.r,load,dt,q.change);eng.sk.a.gain.setTargetAtTime(slip*.22,t,.06);eng.wi.a.gain.setTargetAtTime(Math.min(.22,v*v/16000)+(off?.16:0),t,.1)}
 export function engineStop(){if(!eng)return;const e=eng;eng=null;try{e.mo.couper();setTimeout(()=>{e.sk.n.stop();e.wi.n.stop()},300)}catch(x){}}
 

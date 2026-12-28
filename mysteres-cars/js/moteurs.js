@@ -10,6 +10,13 @@ export const MOTEURS={
   buggy:{nom:'4 cylindres sans silencieux',mot:'Pétaradant et sec, comme un engin de rallye',al:[[0,0],[.235,0],[.5,1],[.765,1]],ral:950,max:7300,tube:[.55,.74],ret:.50,sourd:5600,res:[[135,1.1,2],[520,1.3,6],[1500,1.3,6]],grain:.36,irr:.17,sat:3.0,adm:.30,vol:.86,crepite:1},
   berline:{nom:'6 cylindres en ligne turbo',mot:'Lisse et feutré, avec un petit sifflement',al:PAIR(6),ral:720,max:6900,tube:[1.5,1.5],ret:.52,sourd:2500,res:[[140,1.2,6],[390,1.3,6],[980,1.2,3]],grain:.11,irr:.04,sat:1.5,adm:.26,vol:.92,turbo:.40,crepite:.15},
   limousine:{nom:'V12 silencieux',mot:'Un velours très discret, presque un souffle',al:PAIR(12),ral:600,max:5600,tube:[2.6,2.7],ret:.42,sourd:900,res:[[110,1.1,5],[260,1.2,4]],grain:.08,irr:.03,sat:1.1,adm:.18,vol:.74,crepite:0}};
+// Le moteur choisi au garage : 'moteur1' électrique, 'moteur2' celui d'origine de la voiture, 'moteur3' V8 turbo.
+// Le V8 turbo garde une part de l'échappement de la voiture, pour ne pas sonner pareil sur un buggy et sur une limousine.
+const V8=[[0,0],[1/8,1],[2/8,1],[3/8,0],[4/8,1],[5/8,0],[6/8,0],[7/8,1]],mi=(a,b,t)=>a+(b-a)*t;
+export function moteurDe(k,mot='moteur2'){const m=MOTEURS[k]||MOTEURS.supercar;if(mot!=='moteur3')return m;
+  return{...m,nom:'V8 turbo',mot:'Grave et rageur, le turbo siffle puis souffle quand on lève le pied',al:V8,ral:Math.round(m.ral*.82),max:Math.round(mi(m.max,5600,.65)),tube:m.tube.map((t,i)=>mi(t,2.05+.2*i,.6)),ret:.68,sourd:mi(m.sourd,2900,.5),res:[[78,1.1,9],...m.res.map(([f,w,g])=>[f*.72,w,g*.7])],grain:mi(m.grain,.26,.6),irr:.12,sat:mi(m.sat,2.8,.7),adm:.34,vol:mi(m.vol,1.06,.6),turbo:1.5,crepite:Math.max(.55,m.crepite)}}
+// Le moteur électrique : hauteur du sifflement et brillance, selon la voiture.
+const ELEC={supercar:[1.3,1.25],gt:[1,1],cabrio:[1.14,1.1],suv:[.70,.75],buggy:[1.5,1.5],berline:[.88,.7],limousine:[.58,.4]};
 export const REGIMES=[0,.14,.29,.45,.62,.80,1],FS=32000;
 export const tours=(m,r)=>m.ral+(m.max-m.ral)*r;
 const hasard=g=>()=>{g|=0;g=g+0x6D2B79F5|0;let t=Math.imul(g^g>>>15,1|g);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -40,14 +47,14 @@ export function boucle(m,r,ch,graine=1){
   let e=0;for(let i=0;i<n;i++){const a=adm[i]*m.adm*(ch?1:.25)*(.5+r)*1.35,z=mec[i]*.050*(.5+r);S[0][i]+=a*.8+z;S[1][i]+=a+z*.8;e+=S[0][i]**2+S[1][i]**2}
   const v=m.vol*(.150+.075*r)*(ch?1:.52)/Math.sqrt(e/n/2);for(const x of S)for(let i=0;i<n;i++)x[i]=Math.max(-.95,Math.min(.95,x[i]*v));return S}
 /** toutes les boucles d'une voiture : [régime][charge] = [gauche, droite] */
-export const boucles=k=>REGIMES.map((r,i)=>[boucle(MOTEURS[k],r,0,i+1),boucle(MOTEURS[k],r,1,i+1)]);
-/** le moteur en marche dans un contexte audio. sortie : nœud de destination ; opt : electrique, turbo */
-export function allumer(C,sortie,k,opt={}){
-  const m=MOTEURS[k]||MOTEURS.supercar,g=C.createGain(),f=C.createBiquadFilter();g.gain.value=0;f.type='lowpass';f.frequency.value=9000;f.Q.value=.5;f.connect(g).connect(sortie);
+export const boucles=m=>REGIMES.map((r,i)=>[boucle(m,r,0,i+1),boucle(m,r,1,i+1)]);
+/** le moteur en marche dans un contexte audio. sortie : nœud de destination ; mot : moteur choisi au garage */
+export function allumer(C,sortie,k,mot='moteur2'){
+  const m=moteurDe(k,mot),opt={electrique:mot==='moteur1'},[haut,bril]=ELEC[k]||ELEC.supercar,g=C.createGain(),f=C.createBiquadFilter();g.gain.value=0;f.type='lowpass';f.frequency.value=9000;f.Q.value=.5;f.connect(g).connect(sortie);
   const src=[],el=[],os=(type,v,d=f)=>{const o=C.createOscillator(),a=C.createGain();o.type=type;a.gain.value=v;o.connect(a).connect(d);o.start();src.push(o);return{o,a}};
-  let B=[];if(opt.electrique)for(const[t,x,v]of[['sine',1,.26],['sine',2.02,.12],['triangle',5.98,.055],['sine',9.03,.05],['sine',16.1,.028]])el.push({...os(t,v),x});
-  else B=boucles(k).map((L,i)=>L.map(S=>{const b=C.createBuffer(2,S[0].length,FS);S.forEach((x,c)=>b.getChannelData(c).set(x));const s=C.createBufferSource(),a=C.createGain();s.buffer=b;s.loop=true;a.gain.value=0;s.connect(a).connect(f);s.start(0,Math.random()*b.duration*.9);src.push(s);return{s,a,t:tours(m,REGIMES[i])}}));
-  const tb=opt.electrique?0:Math.max(m.turbo||0,opt.turbo?.6:0),si=tb?[os('sine',0),os('sine',0)]:null;
+  let B=[];if(opt.electrique)for(const[t,x,v]of[['sine',1,.26],['sine',2.02,.12],['triangle',5.98,.055*bril],['sine',9.03,.05*bril],['sine',16.1,.028*bril]])el.push({...os(t,v),x});
+  else B=boucles(m).map((L,i)=>L.map(S=>{const b=C.createBuffer(2,S[0].length,FS);S.forEach((x,c)=>b.getChannelData(c).set(x));const s=C.createBufferSource(),a=C.createGain();s.buffer=b;s.loop=true;a.gain.value=0;s.connect(a).connect(f);s.start(0,Math.random()*b.duration*.9);src.push(s);return{s,a,t:tours(m,REGIMES[i])}}));
+  const tb=opt.electrique?0:m.turbo||0,si=tb?[os('sine',0),os('sine',0)]:null;
   let br=null;const bruit=()=>{if(!br){br=C.createBuffer(1,C.sampleRate,C.sampleRate);const d=br.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}const s=C.createBufferSource();s.buffer=br;s.loop=true;return s};
   const bouffee=(type,f0,f1,q,v,d,at=0)=>{const t=C.currentTime+at,s=bruit(),b=C.createBiquadFilter(),a=C.createGain();b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f0,t);b.frequency.exponentialRampToValueAtTime(f1,t+d);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(v,t+Math.min(.012,d*.15));a.gain.exponentialRampToValueAtTime(.0005,t+d);s.connect(b).connect(a).connect(g);s.start(t,Math.random()*.8);s.stop(t+d+.02)};
   const claque=(v,at=0)=>{bouffee('bandpass',900+700*Math.random(),160,.9,v*1.5,.05+.05*Math.random(),at);bouffee('lowpass',260,70,1.2,v*1.3,.09,at)};
@@ -56,7 +63,7 @@ export function allumer(C,sortie,k,opt={}){
     /** r : régime voulu 0..1 ; gaz : 0..1 ; dt en secondes ; change : une vitesse vient de passer */
     regler(rv,gaz,dt=1/60,change=0){if(mort)return;const t=C.currentTime;if(change>0){coupe=.11;if(!opt.electrique&&gaz>.4&&m.crepite>.3)claque(.16+.14*m.crepite,.03)}coupe-=dt;const G=coupe>0?0:gaz;
       r+=(rv-r)*(1-Math.exp(-dt*(change||coupe>0?26:14)));r=Math.max(0,Math.min(1.04,r));ch+=(G-ch)*(1-Math.exp(-dt*(G>ch?16:11)));
-      if(el.length){const b=70+r*620;for(const e of el)e.o.frequency.setTargetAtTime(b*e.x,t,.04);g.gain.setTargetAtTime((.20+.35*r)*(.35+.65*ch),t,.06);f.frequency.setTargetAtTime(2500+7000*r,t,.05);return}
+      if(el.length){const b=(70+r*620)*haut;for(const e of el)e.o.frequency.setTargetAtTime(b*e.x,t,.04);g.gain.setTargetAtTime((.27+.43*r)*(.35+.65*ch),t,.06);f.frequency.setTargetAtTime(2500+7000*r,t,.05);return}
       let i=0;while(i<REGIMES.length-2&&r>REGIMES[i+1])i++;const u=Math.max(0,Math.min(1,(r-REGIMES[i])/(REGIMES[i+1]-REGIMES[i]))),now=tours(m,r),c1=Math.sin(ch*Math.PI/2),c0=Math.cos(ch*Math.PI/2);
       B.forEach((L,j)=>{const w=j===i?Math.cos(u*Math.PI/2):j===i+1?Math.sin(u*Math.PI/2):0;L.forEach((b,c)=>{b.a.gain.setTargetAtTime(w*(c?c1:c0),t,.018);if(w>0)b.s.playbackRate.setTargetAtTime(now/b.t,t,.018)})});
       g.gain.setTargetAtTime(1,t,.05);
@@ -65,4 +72,4 @@ export function allumer(C,sortie,k,opt={}){
       if(G>avant)avant=G},
     couper(){if(mort)return;mort=true;g.gain.setTargetAtTime(0,C.currentTime,.05);setTimeout(()=>{for(const s of src)try{s.stop()}catch(e){}g.disconnect()},350)}}}
 /** boîte de vitesses : de la vitesse (m/s) au régime, avec un peu de retenue entre deux rapports */
-export function boite(){const V=[0,11,20,30,41,53,96];let i=1;return v=>{v=Math.max(0,v);let c=0;if(i<6&&v>V[i]){i++;c=1}else if(i>1&&v<V[i-1]*.86){i--;c=-1}const b=V[i-1]*.60;return{r:i===1?.05+.95*Math.min(1,v/V[1]):Math.max(.12,Math.min(1,.18+.82*(v-b)/(V[i]-b))),rapport:i,change:c}}}
+export function boite(mot){if(mot==='moteur1')return v=>({r:Math.min(1,Math.max(0,v)/58),rapport:1,change:0});/* pas de vitesses à passer en électrique */const V=[0,11,20,30,41,53,96];let i=1;return v=>{v=Math.max(0,v);let c=0;if(i<6&&v>V[i]){i++;c=1}else if(i>1&&v<V[i-1]*.86){i--;c=-1}const b=V[i-1]*.60;return{r:i===1?.05+.95*Math.min(1,v/V[1]):Math.max(.12,Math.min(1,.18+.82*(v-b)/(V[i]-b))),rapport:i,change:c}}}

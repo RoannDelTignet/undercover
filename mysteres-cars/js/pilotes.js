@@ -10,7 +10,7 @@ export const PILOTES={
  ciel:{n:'Céleste',t:'Rêveuse',c:'#5b93e6',ch:1,p:'La tête dans les nuages, mais le pied sur l\'accélérateur.',v:'C\'était comme dans un rêve !',d:'Oh… la course est déjà finie ?',
   auto:{body:'berline',c1:'#a9cbff',f1:'nacre',c2:'#ffd3e4',motif:'degrade',jante:'jante2',cj:'#ffffff'}},
  ocean:{n:'Marina',t:'Calme et sereine',c:'#0b9c9c',ch:.8,p:'Elle se faufile entre les voitures sans faire de vagues.',v:'Il suffisait de rester calme.',d:'La marée finira par tourner.',
-  auto:{body:'supercar',c1:'#0fb5b8',f1:'metal',c2:'#0b3f78',motif:'degrade',jante:'jante1',aileron:'aileron2',avant:'avant1'}},
+  auto:{body:'supercar',c1:'#0fb5b8',f1:'metal',c2:'#0b3f78',motif:'degrade',jante:'jante1',aileron:'aileron2',avant:'avant2'}},
  jungle:{n:'Lyra',t:'Mystérieuse',c:'#9a35c4',ch:1.8,p:'Elle connaît tous les raccourcis, et n\'en parle à personne.',v:'Chut… c\'est mon secret.',d:'Tu n\'as pas encore tout vu.',
   auto:{body:'suv',c1:'#6a22a8',f1:'metal',c2:'#2fc79a',motif:'bande',jante:'jante3',toit:'toit2',ailes:'ailes1'}},
  tokyo:{n:'Yumi',t:'Espiègle',c:'#f0187c',ch:1.2,p:'Toujours en musique, elle adore doubler au dernier moment.',v:'Trop rapide pour vous !',d:'Encore une ! Encore une !',

@@ -8,7 +8,7 @@ function alleger(G,name,e){const q=AL?.[name]?.[IDX[name].indexOf(e)];if(!q)retu
   const N=G.attributes.position.count,m=new Int32Array(N).fill(-1);let n=0;for(let i=0;i<I.length;i++){const v=I[i];if(m[v]<0)m[v]=n++;I[i]=m[v]}const R=new T.BufferGeometry();for(const k of['position','normal','color']){const a=G.attributes[k],b=new a.array.constructor(n*3);for(let v=0;v<N;v++)if(m[v]>=0)for(let c=0;c<3;c++)b[m[v]*3+c]=a.array[v*3+c];R.setAttribute(k,new T.BufferAttribute(b,3,a.normalized))}R.setIndex(new T.BufferAttribute(I,1));return R}
 export async function loadParts(url,onp){
   const r=await fetch(url);if(!r.ok)throw Error('pieces '+r.status);
-  let b;if(r.body&&onp){const rd=r.body.getReader(),c=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);n+=value.length;onp(Math.min(1,n/9.03e6))}b=new Uint8Array(n);let o=0;for(const x of c){b.set(x,o);o+=x.length}b=b.buffer}else b=await r.arrayBuffer();
+  let b;if(r.body&&onp){const rd=r.body.getReader(),c=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);n+=value.length;onp(Math.min(1,n/9.07e6))}b=new Uint8Array(n);let o=0;for(const x of c){b.set(x,o);o+=x.length}b=b.buffer}else b=await r.arrayBuffer();
   // le fichier est du texte (base64) pour rester lisible par lien public
   {const s=atob(JSON.parse(new TextDecoder().decode(b)).gz),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);b=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}
   const h=new DataView(b).getUint32(0,true);IDX=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,h)));BUF=b.slice(4+h);
@@ -79,23 +79,23 @@ function shared(){if(K.black)return K;Object.assign(K,{
 // pièces proposées pour chaque carrosserie : seulement celles qui existent pour ce genre de voiture
 const A4=['','aileron1','aileron2','aileron3','aileron4'],R2=['pneu1','pneu2'],E4=['echap1','echap2','echap3','echap4'];
 export const FITS={
-  supercar:{aileron:A4,avant:['','avant1','avant2'],capot:['','capot1','capot2'],toit:['','toit1'],echap:E4,ailes:['','ailes1'],pneu:R2},
-  gt:{aileron:A4,avant:['','avant1','avant2'],capot:['','capot1','capot2','capot3'],toit:['','toit1'],echap:E4,ailes:['','ailes1'],pneu:R2},
-  cabrio:{aileron:['','aileron1','aileron2'],avant:['','avant1','avant2'],capot:['','capot1','capot2','capot3'],toit:[''],echap:E4,ailes:['','ailes1'],pneu:R2},
-  suv:{aileron:['','aileron5'],avant:['','avant1','avant3'],capot:['','capot1','capot2'],toit:['','toit2','toit3','toit4'],echap:['echap1','echap2','echap4'],ailes:['','ailes1','ailes2'],pneu:['pneu1','pneu3']},
-  buggy:{aileron:['','aileron2'],avant:[''],capot:['','capot2'],toit:['','toit2'],echap:['echap1','echap2'],ailes:[''],pneu:['pneu3','pneu1']},
-  berline:{aileron:['','aileron1','aileron2','aileron3'],avant:['','avant1','avant2'],capot:['','capot1','capot2','capot3'],toit:['','toit1','toit4'],echap:E4,ailes:['','ailes1'],pneu:R2},
-  limousine:{aileron:['','aileron1','aileron2'],avant:['','avant1'],capot:['','capot1','capot2','capot3'],toit:['','toit1','toit4'],echap:['echap1','echap2','echap4'],ailes:['','ailes1'],pneu:R2}};
+  supercar:{aileron:A4,avant:['','avant2'],capot:['','capot1','capot2'],toit:['','toit1','toit2'],echap:E4,ailes:['','ailes1','ailes2'],pneu:R2},
+  gt:{aileron:A4,avant:['','avant2'],capot:['','capot1','capot2'],toit:['','toit1','toit2'],echap:E4,ailes:['','ailes1','ailes2'],pneu:R2},
+  cabrio:{aileron:['','aileron1','aileron2'],avant:['','avant2'],capot:['','capot1','capot2'],toit:['','toit2'],echap:E4,ailes:['','ailes1','ailes2'],pneu:R2},
+  suv:{aileron:['','aileron5'],avant:['','avant3'],capot:['','capot1','capot2'],toit:['','toit2'],echap:E4,ailes:['','ailes1','ailes2'],pneu:['pneu1','pneu3']},
+  buggy:{aileron:['','aileron2'],avant:[''],capot:['','capot1','capot2'],toit:['','toit2'],echap:['echap1','echap2','echap3'],ailes:['','ailes2'],pneu:['pneu3','pneu1']},
+  berline:{aileron:['','aileron1','aileron2','aileron3'],avant:['','avant2'],capot:['','capot1','capot2'],toit:['','toit1','toit2'],echap:E4,ailes:['','ailes1','ailes2'],pneu:R2},
+  limousine:{aileron:['','aileron1','aileron2'],avant:['','avant2'],capot:['','capot1','capot2'],toit:['','toit1','toit2'],echap:['echap1','echap2','echap4'],ailes:['','ailes1','ailes2'],pneu:R2}};
 export const fits=(body,slot,id)=>!FITS[body]?.[slot]||FITS[body][slot].includes(id);
 /** remplace les pièces qui ne vont pas avec la carrosserie ; renvoie les emplacements modifiés */
 export function adapt(cfg){const L=[];for(const k in FITS[cfg.body]||{})if(!fits(cfg.body,k,cfg[k])){L.push(k);const O=FITS[cfg.body][k];cfg[k]=k==='pneu'?O[cfg.body==='suv'?1:0]:cfg[k]===''||k==='echap'?O[0]:k==='avant'?O[O.length-1]:k==='aileron'?O[1]:k==='ailes'&&O[1]?O[1]:O[0]}return L}
 export const DEF={body:'supercar',mot:'moteur2',jante:'jante1',pneu:'pneu1',aileron:'',avant:'',capot:'',toit:'',echap:'echap1',ailes:'',
   c1:'#d5122a',f1:'metal',c2:'#17181b',f2:'satin',motif:'uni',cj:'#c9ccd1',fj:'metal',cp:'#141415',ce:'#e8b500',cs:'#8c1522',cv:'#20262c',ca:'#17181b',name:'Éclair'};
-function mats(c,ht){const k=shared();return{...k,p1:paint(c.c1,c.f1,c.c2,c.motif,ht),p2:paint(c.c2,c.f2),wing:paint(c.ca,c.f1),rim:paint(c.cj,c.fj,0,'uni',1,0),tire:std({color:c.cp,roughness:.86}),cal:std({color:c.ce,roughness:.3,metalness:.2}),seat:std({color:c.cs,roughness:.6,vertexColors:true,side:T.DoubleSide}),
+function mats(c,ht){const k=shared();return{...k,p1:paint(c.c1,c.f1,c.c2,c.motif,ht),p2:paint(c.c2,c.f2),wing:paint(c.ca,c.f1),prise:paint(c.cg||c.c1,c.f1),rim:paint(c.cj,c.fj,0,'uni',1,0),tire:std({color:c.cp,roughness:.86}),cal:std({color:c.ce,roughness:.3,metalness:.2}),seat:std({color:c.cs,roughness:.6,vertexColors:true,side:T.DoubleSide}),
   glass:new T.MeshPhysicalMaterial({color:c.cv,roughness:.02,metalness:0,transparent:true,opacity:.36,clearcoat:1,clearcoatRoughness:.01,side:T.DoubleSide,depthWrite:false,envMapIntensity:1.3})}}
 const plates={};
 function plateMat(n){n=n.toUpperCase().slice(0,22);if(plates[n])return plates[n];const c=document.createElement('canvas');c.width=512;c.height=122;const x=c.getContext('2d');x.fillStyle='#f3f3ee';x.fillRect(0,0,512,122);x.fillStyle='#1746a2';x.fillRect(0,0,38,122);x.fillRect(474,0,38,122);x.fillStyle='#15161a';let z=92;x.font=`700 ${z}px "Saira Condensed",sans-serif`;const w=x.measureText(n).width;if(w>410)z*=410/w;x.font=`700 ${z}px "Saira Condensed",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(n,256,66);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return plates[n]=std({map:t,roughness:.4})}
-const add=(g,name,b,bk,M,slot,leger)=>{const base=name;if(IDX[name+'@'+bk])name+='@'+bk;for(const e of IDX[name]||[]){const m=new T.Mesh(geo(name,e,b,bk,leger),M[e.m]||M.black);const tr=e.m==='glass'||e.m==='lens';m.castShadow=!tr;m.receiveShadow=!tr;m.renderOrder=tr?2:0;m.userData.m=e.m;m.userData.src=base;g.add(m)}g.name=slot;return g};
+const add=(g,name,b,bk,M,slot,leger)=>{const base=name;if(IDX[name+'@'+bk])name+='@'+bk;for(const e of IDX[name]||[]){const m=new T.Mesh(geo(name,e,b,bk,leger),M[base==='capot1'&&e.m==='p1'&&M.prise?'prise':e.m]||M.black);const tr=e.m==='glass'||e.m==='lens';m.castShadow=!tr;m.receiveShadow=!tr;m.renderOrder=tr?2:0;m.userData.m=base==='capot1'&&e.m==='p1'?'prise':e.m;m.userData.src=base;g.add(m)}g.name=slot;return g};
 /** cfg : voir DEF. opt.lite : version légère ; opt.on : liste des emplacements montés (garage) */
 export function buildCar(cfg,opt={}){const c={...DEF,...cfg},bk=BODIES[c.body]?c.body:'supercar',b=BODIES[bk],M=mats(c,Math.max(1,b.hood/.86)),root=new T.Group(),slots={},on=opt.on||null,has=s=>!on||on.includes(s);
   const S=(s,...n)=>{const g=new T.Group();for(const x of n)if(x)add(g,x,b,bk,M,s,opt.leger);slots[s]=g;root.add(g)};
@@ -115,15 +115,21 @@ export function buildCar(cfg,opt={}){const c={...DEF,...cfg},bk=BODIES[c.body]?c
     sp.scale.setScalar(w.s);fr.scale.setScalar(w.s);st.add(fr,sp);st.userData.spin=sp;wheels.push(st);root.add(st)}
   if(has('body')&&c.name&&typeof document!=='undefined'){const g=new T.Group(),m=new T.Mesh(new T.PlaneGeometry(.44,.105),plateMat(c.name));m.position.set(0,b.plate[0],-b.plate[1]-(lite?.03:.012));m.rotation.set(b.plate[2],Math.PI,0,'YXZ');m.userData={m:'plate',src:'arriere'};g.add(m);slots.plate=g;root.add(g);M.plate=m.material}
   root.userData={cfg:c,body:b,mats:M,slots,wheels,r:AY*w.s,wb:w};
-  if(opt.merge)mergeStatic(root,M);if(opt.leger){/* ombre : la carrosserie et les pneus suffisent */root.traverse(o=>{if(o.isMesh&&o.castShadow&&![M.p1,M.black,M.tire].includes(o.material))o.castShadow=false})}
-  root.userData.propres=[M.p1,M.p2,M.wing,M.rim,M.tire,M.cal,M.seat,M.glass];
+  if(opt.merge)mergeStatic(root,M);if(opt.leger){/* ombre : la carrosserie et les pneus suffisent */root.traverse(o=>{if(o.isMesh&&o.castShadow&&![M.p1,M.prise,M.black,M.tire].includes(o.material))o.castShadow=false})}
+  root.userData.propres=[M.p1,M.prise,M.p2,M.wing,M.rim,M.tire,M.cal,M.seat,M.glass];
   return root}
 // une seule maille par matière : bien plus rapide pendant la course
 function mergeStatic(root,M){const by={};for(const k in root.userData.slots){const g=root.userData.slots[k];g.traverse(o=>{if(o.isMesh)(by[o.userData.m]??=[]).push(o.userData.m==='plate'?(o.updateMatrix(),o.geometry.clone().applyMatrix4(o.matrix)):o.geometry)});root.remove(g)}
   const G=new T.Group();for(const m in by)if(by[m]){const g=by[m].length>1?T.mergeGeometries(by[m].map(x=>{const y=x.clone();if(y.index.array instanceof Uint16Array)y.setIndex(new T.BufferAttribute(Uint32Array.from(y.index.array),1));return y})):by[m][0];const o=new T.Mesh(g,M[m]||M.black);o.castShadow=m!=='glass'&&m!=='lens';o.receiveShadow=o.castShadow;o.renderOrder=o.castShadow?0:2;G.add(o)}
   root.userData.merged=G;root.add(G)}
+/** la pièce est-elle dessinée pour cette carrosserie ? */
+export const pieceExiste=(n,bk)=>!!(IDX[n+'@'+bk]||IDX[n]);
 export function single(name,cfg){const g=new T.Group();const bk=BODIES[cfg?.body]?cfg.body:'supercar';add(g,name,BODIES[bk],bk,mats({...DEF,...cfg}));return g}
 // ---------------------------------------------------------------- caractéristiques (0 à 100)
-const FX={mot:{moteur1:[2,16,0,0],moteur2:[0,0,3,0],moteur3:[12,8,-6,0]},pneu:{pneu1:[0,0,0,0],pneu2:[5,2,8,-18],pneu3:[-9,-2,-6,28]},aileron:{'':[4,0,-3,0],aileron1:[2,0,1,0],aileron2:[0,0,4,0],aileron3:[-3,0,9,0],aileron4:[-6,0,12,0],aileron5:[-3,0,7,2]},avant:{'':[0,0,0,0],avant1:[0,0,2,-3],avant2:[-1,0,5,-6],avant3:[-5,-3,-2,9]},capot:{'':[0,0,0,0],capot1:[2,2,0,0],capot2:[2,0,1,0],capot3:[4,8,-3,0]},toit:{'':[0,0,0,0],toit1:[1,2,0,0],toit2:[-2,0,0,4],toit3:[-5,-3,-2,8],toit4:[-4,-2,-1,1]},echap:{echap1:[0,0,0,0],echap2:[1,1,0,0],echap3:[2,2,0,0],echap4:[1,3,0,-3]},ailes:{'':[0,0,0,0],ailes1:[-1,0,4,1],ailes2:[-3,-1,3,7]},jante:{}};
+const FX={mot:{moteur1:[-8,18,0,0],moteur2:[0,0,6,0],moteur3:[14,4,-6,0]},pneu:{pneu1:[0,0,0,0],pneu2:[4,2,14,-18],pneu3:[-7,-2,-10,30]},aileron:{'':[4,0,-3,0],aileron1:[2,0,1,0],aileron2:[0,0,4,0],aileron3:[-3,0,9,0],aileron4:[-6,0,12,0],aileron5:[-3,0,7,2]},avant:{'':[0,0,0,0],avant1:[0,0,2,-3],avant2:[-1,0,5,-6],avant3:[-5,-3,-2,9]},capot:{'':[0,0,0,0],capot1:[2,2,0,0],capot2:[2,0,1,0],capot3:[4,8,-3,0]},toit:{'':[0,0,0,0],toit1:[1,2,0,0],toit2:[-2,0,0,4],toit3:[-5,-3,-2,8],toit4:[-4,-2,-1,1]},echap:{echap1:[0,0,0,0],echap2:[1,1,0,0],echap3:[2,2,0,0],echap4:[1,3,0,-3]},ailes:{'':[0,0,0,0],ailes1:[-1,0,4,1],ailes2:[-3,-1,3,7]},jante:{}};
+// au-delà de 100 la barre continue : sinon un meilleur moteur ne changeait rien sur les voitures déjà rapides
+export const MAXI=120;
 export const STATS=['Vitesse','Accélération','Tenue de route','Tout-terrain'];
-export function stats(cfg){const c={...DEF,...cfg},s=[...BODIES[c.body].s];for(const k in FX){const f=FX[k][c[k]];if(f)f.forEach((v,i)=>s[i]+=v)}return s.map(v=>Math.max(8,Math.min(100,v)))}
+/** adhérence des pneus, sur route sèche puis sur route mouillée ou enneigée */
+export const ADHERENCE={pneu1:[1,1],pneu2:[1.08,.78],pneu3:[.93,1.07]};
+export function stats(cfg){const c={...DEF,...cfg},s=[...BODIES[c.body].s];for(const k in FX){const f=FX[k][c[k]];if(f)f.forEach((v,i)=>s[i]+=v)}return s.map(v=>Math.max(8,Math.min(MAXI,v)))}

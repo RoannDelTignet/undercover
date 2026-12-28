@@ -1,6 +1,6 @@
 // La course : conduite, rivaux, caméra, effets
 import * as T from './three.js';
-import {buildCar,stats,DEF,adapt} from './voiture.js';import {buildTrack,HALF} from './circuit.js';import * as Son from './son.js';import {PILOTES} from './pilotes.js';import {asseoir} from './assise.js';
+import {buildCar,stats,DEF,adapt,ADHERENCE} from './voiture.js';import {buildTrack,HALF} from './circuit.js';import * as Son from './son.js';import {PILOTES} from './pilotes.js';import {asseoir} from './assise.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const LEVELS={facile:['Facile',.9],normal:['Normal',1.05],difficile:['Difficile',1.14]};
 const adapte=c=>{const o={...DEF,...c};adapt(o);return o};
@@ -16,10 +16,10 @@ export async function createRace(R,{track:id,cfg,pilote='plage',level='normal',l
   {const p=K.at(6,0,2.2),cc=new T.CubeCamera(.5,2400,new T.WebGLCubeRenderTarget(256,{type:T.HalfFloatType}));cc.position.set(...p);K.light.castShadow=false;const f=scene.fog;const tm=R.toneMapping;R.toneMapping=T.NoToneMapping;cc.update(R,scene);const pg=new T.PMREMGenerator(R);envRT=pg.fromCubemap(cc.renderTarget.texture);scene.environment=envRT.texture;pg.dispose();cc.renderTarget.dispose();R.toneMapping=tm;scene.fog=f;K.light.castShadow=true;scene.environmentIntensity=K.def.env||.85}
   // de nuit : phares du joueur et lueur des plantes voisines sur la voiture
   let spot=null,amb=null;if(K.def.phares&&!K.LM){spot=new T.SpotLight(0xffe6c4,1500,85,.5,.75,1.7);scene.add(spot,spot.target)}if(K.LM){spot=new T.SpotLight(0xffe6c4,900,75,.46,.75,1.75);amb=new T.PointLight(0xffffff,0,16,1.4);scene.add(spot,spot.target,amb);for(const l of[spot,amb])l.layers.enable(1)}const lc=new T.Color();
-  const st=stats(cfg),P={vmax:41+st[0]*.19,acc:7.5+st[1]*.085,grip:(13+st[2]*.105)*GR,off:.4+st[3]*.0052};
+  const st=stats(cfg),P={vmax:(41+st[0]*.19)*({moteur1:.95,moteur3:1.05}[cfg.mot]||1),acc:7.5+st[1]*.085,grip:(13+st[2]*.105)*GR*(ADHERENCE[cfg.pneu]||[1,1])[GR<1||K.def.pluie||K.def.neige?1:0],off:.4+Math.min(100,st[3])*.0052,mot:cfg.mot};
   const blobT=(()=>{const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(0,0,4,0,0,32);g.addColorStop(0,'rgba(0,0,0,.85)');g.addColorStop(.55,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');x.translate(32,64);x.scale(1,2);x.fillStyle=g;x.fillRect(-32,-32,64,64);return new T.CanvasTexture(c)})();
   const mk=(c,lite)=>{const g=new T.Group(),car=buildCar(c,{lite,merge:true,leger:low}),body=new T.Group();body.add(car);g.add(body);const b=new T.Mesh(new T.PlaneGeometry(2.7,5.6).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:blobT,transparent:true,depthWrite:false,opacity:.62,fog:false,polygonOffset:true,polygonOffsetFactor:-2}));b.position.y=.035;g.add(b);scene.add(g);return{g,body,car,w:car.userData.wheels,r:car.userData.r,m:car.userData.merged}};
-  const me={...mk(cfg,false),p:pilote,n:'Toi',v:0,yaw:0,slip:0,lat:-2.4,pr:0,steer:0,me:true},cars=[me];
+  const me={...mk(cfg,false),p:pilote,n:'Toi',v:0,yaw:0,slip:0,lat:-2.4,pr:0,steer:0,me:true},cars=[me];me.wx=me.car.userData.wb.x;me.wr=me.car.userData.wb.r;const HAUT=new T.Vector3(0,1,0);
   // les six autres pilotes sont les rivales, dans un ordre de force tiré au sort à chaque course
   const rivales=Object.keys(PILOTES).filter(k=>k!==pilote);for(let i=rivales.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rivales[i],rivales[j]]=[rivales[j],rivales[i]]}
   // au Grand Prix, la pilote du circuit court chez elle : c'est la plus forte
@@ -36,6 +36,9 @@ export async function createRace(R,{track:id,cfg,pilote='plage',level='normal',l
   const puff=(x,y,z,dust)=>{const p=pd[pi];p.t=0;p.d=dust;p.vx=(Math.random()-.5)*1.4;p.vy=.6+Math.random()*.6;p.vz=(Math.random()-.5)*1.4;pp.set([x,y,z],pi*3);pi=(pi+1)%PN};
   // plus la courbe à venir est serrée, plus il faut ralentir
   const safe=(i,v,g)=>{let m=99;const n=Math.ceil((v*v/2/15+14)/step);for(let j=0;j<n;j+=2){const k=Math.abs(S[nx(i,j)].k);if(k>.003){const q=Math.sqrt(g/k),d=Math.max(0,j*step-4);m=Math.min(m,Math.sqrt(q*q+2*15*d))}}return m};
+  // traces de pneus laissées par les dérapages : un ruban par roue arrière, les plus vieilles s'effacent les premières
+  const TN=420,tg=new T.BufferGeometry(),tp=new Float32Array(TN*18).fill(-999),tm=new T.MeshBasicMaterial({color:K.def.blanc?0x5b6b80:0x08080a,transparent:true,opacity:K.def.blanc?.4:.5,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});tg.setAttribute('position',new T.BufferAttribute(tp,3));const traces=new T.Mesh(tg,tm);traces.frustumCulled=false;traces.renderOrder=1;scene.add(traces);let ti=0;const tl=[null,null],tq=new T.Vector3();
+  const trace=(on)=>{for(const j of[0,1]){if(!on){tl[j]=null;continue}const s=j?1:-1,a=[];for(const w of[-.12,.12]){tq.set(s*me.wx+w,.03,me.wr).applyAxisAngle(HAUT,me.body.rotation.y).applyQuaternion(me.g.quaternion).add(me.g.position);a.push(tq.x,tq.y,tq.z)}const p=tl[j];if(p&&Math.hypot(a[0]-p[0],a[2]-p[2])<.35)continue;if(p&&Math.hypot(a[0]-p[0],a[2]-p[2])<4){tp.set([p[0],p[1],p[2],p[3],p[4],p[5],a[0],a[1],a[2],a[0],a[1],a[2],p[3],p[4],p[5],a[3],a[4],a[5]],ti*18);ti=(ti+1)%TN;tg.attributes.position.needsUpdate=true}tl[j]=a}};
   let coince=0,ancre=[0,0],phase='intro',t=0,time=0,lapT=0,best=Infinity,turbo=.35,boost=0,wrong=0,view=0,shake=0,last=-1,camP=new T.Vector3(),camL=new T.Vector3(),done=false,auto=false,W=1,H=1,sh=0;
   const input={l:0,r:0,b:0,t:0,ax:null},V=new T.Vector3(),n0=new T.Vector3(),mq=new T.Matrix4(),fw=new T.Vector3(),rt=new T.Vector3();
   const place=()=>1+cars.filter(c=>!c.me&&(c.fin?(me.fin?c.fin<me.fin:true):c.dist>me.dist)).length;
@@ -47,6 +50,8 @@ export async function createRace(R,{track:id,cfg,pilote='plage',level='normal',l
     c.rl=lerp(c.rl||0,roll,1-Math.exp(-dt*7));c.pt=lerp(c.pt||0,pitch,1-Math.exp(-dt*6));if(c.m){c.m.rotation.set(c.pt,0,c.rl);c.m.position.y=.0}c.body.rotation.y=lerp(c.body.rotation.y,c.slip||0,1-Math.exp(-dt*9));
     c.sp=(c.sp||0)+c.v*dt/c.r;for(const w of c.w){const u=w.userData;u.spin.rotation.x=c.sp*u.x;if(u.front)w.rotation.y=u.base+steer*.45}c.pil?.userData.vie(steer,dt)}
   const curv=S.map((_,i)=>{let s=0;for(let j=-3;j<14;j++)s+=S[nx(i,j)].k;return s/17});
+  // caractère du moteur : l'électrique pousse fort au démarrage puis s'essouffle ; le turbo met un instant à monter, puis pousse très fort
+  let souffle=0,gli=0;const elan=()=>P.mot==='moteur1'?1.35-.6*Math.min(1,Math.max(0,me.v)/P.vmax):P.mot==='moteur3'?.72+.56*souffle:1;
   function drive(dt){const go=phase==='race';let sr=(input.l?1:0)-(input.r?1:0);if(input.ax!=null)sr=input.ax;
     const o=S[me.i],rh=Math.atan2(o.t.x,o.t.z),e=wrap(rh-me.h),g=P.grip*(me.off?.62:1);
     if(auto){const q=S[nx(me.i,6)].p;sr=clamp(wrap(Math.atan2(q.x-me.x,q.z-me.z)-me.h)*2.6,-1,1)}
@@ -55,13 +60,16 @@ export async function createRace(R,{track:id,cfg,pilote='plage',level='normal',l
     let vm=P.vmax*(boost>0?1.2:1);if(me.off)vm*=P.off;let sv=safe(me.i,me.v,g*1.0);
     // à l'approche d'une bifurcation, l'aide au freinage regarde la voie vers laquelle on tourne
     if(S[me.i].b<0)for(const b of BR){let e=(me.i-b.i0+M)%M;if(e>M/2)e-=M;if(e>-50&&e<b.za){const cote=b.s0?-1:1;if(sr*cote>0)me.vise=b;else if(sr*cote<0)me.vise=null;if(me.vise===b)sv=Math.min(sv,safe(b.of+Math.max(0,e),me.v,g)+Math.max(0,-e)*.35)}else if(me.vise===b)me.vise=null}let a=0,br=0;
-    if(go){if(input.b){br=1;a=-19;if(me.v<1.5)a=me.v>-7?-6:0}else if(auto){a=me.v>Math.min(24,sv)?-9:6}else{const x=me.v/vm;a=x<1?P.acc*(1-Math.max(0,x)**2.4)*(boost>0?1.9:1)*(me.v<14?1.15:1):-(me.off?16:5)*(x-1)*2-2;if(me.v>sv*1.04&&boost<=0)a=-10}}
-    if(me.v<0&&!input.b)a=Math.max(a,8);me.v=clamp(me.v+a*dt,-7,90);me.a=a;
+    if(go){if(input.b){br=1;a=-19*(1-.45*Math.abs(gli));if(me.v<1.5)a=me.v>-7?-6:0}else if(auto){a=me.v>Math.min(24,sv)?-9:6}else{const x=me.v/vm;a=x<1?P.acc*elan()*(1-Math.max(0,x)**2.4)*(boost>0?1.9:1)*(me.v<14?1.15:1):-(me.off?16:5)*(x-1)*2-2;if(me.v>sv*1.04&&boost<=0)a=-10}}
+    if(me.v<0&&!input.b)a=Math.max(a,8);me.v=clamp(me.v+a*dt,-7,90);me.a=a;souffle+=((go&&a>0&&!me.off?1:0)-souffle)*(1-Math.exp(-dt*(a>0?1.1:4)));
     // direction : le rayon de virage dépend de l'adhérence
-    const av=Math.abs(me.v),lim=Math.min(1.75,av/6.5,(g*1.12)/Math.max(av,4));let yr=me.steer*lim*(input.b&&av>12?1.22:1)*Math.sign(me.v||1);
+    // dérapage : freiner en tournant fait partir l'arrière ; plus on va vite et moins ça accroche, plus la glisse est grande
+    {const v=clamp((me.v-9)/16,0,1),but=go&&!auto&&input.b&&me.v>9&&Math.abs(sr)>.3?me.steer*v*clamp(24/g,.8,1.35):0;gli+=(but-gli)*(1-Math.exp(-dt*(but?5.5:3.2)));if(Math.abs(gli)<.004||me.v<3)gli*=.8}
+    const av=Math.abs(me.v),lim=Math.min(1.75,av/6.5,(g*1.12)/Math.max(av,4));let yr=me.steer*lim*(input.b&&av>12?1.22+.22*Math.abs(gli):1)*Math.sign(me.v||1);
     const as=(1-Math.min(1,Math.abs(sr)*1.4)*.8);if(go&&!auto)yr+=as*clamp(e*2.2+me.v*o.k*.0,-.75,.75)*Math.min(1,av/12)+ (sr?0:me.v*o.k*.55);
-    me.h+=yr*dt;const sat=clamp((Math.abs(me.steer)*av*av*.0021-.35),0,1)*(av>16?1:0)*(input.b?1.5:1);me.slip=me.steer*clamp(av/60,0,1)*.13*(1+sat);me.sk=clamp(sat*Math.abs(me.steer),0,1);
+    me.h+=yr*dt;const sat=clamp((Math.abs(me.steer)*av*av*.0021-.35),0,1)*(av>16?1:0)*(input.b?1.5:1);me.slip=me.steer*clamp(av/60,0,1)*.13*(1+sat)+gli*.52;me.sk=clamp(Math.max(sat*Math.abs(me.steer),Math.abs(gli)*1.25),0,1);
     me.x+=Math.sin(me.h)*me.v*dt;me.z+=Math.cos(me.h)*me.v*dt;
+    /* la voiture glisse un peu vers l'extérieur du virage */me.x-=Math.cos(me.h)*gli*av*.05*dt;me.z+=Math.sin(me.h)*gli*av*.05*dt;
     // obstacles : glissières et bords du décor
     const q=K.ground(me.x,me.z,me.i),sd=q.lat>0?1:-1,lm=K.lim[sd>0?0:1],bi=wrap(me.h-Math.atan2(S[q.i].t.x,S[q.i].t.z)),/* de travers, l'avant et l'arrière dépassent : on garde la carrosserie entière du bon côté */mx=Math.min(lm[q.i],lm[nx(q.i,1)]+.1)-Math.max(0,.98*Math.abs(Math.cos(bi))+2.1*Math.abs(Math.sin(bi))-1.08);if(Math.abs(q.lat)>mx){const c=S[q.i],d=Math.abs(q.lat)-mx;me.x-=c.l.x*sd*d;me.z-=c.l.z*sd*d;const ang=wrap(me.h-Math.atan2(c.t.x,c.t.z))*sd;if(ang>0){const hit=Math.sin(ang)*av;me.v*=1-Math.min(.5,hit*.02);me.h-=ang*sd*(1-Math.exp(-dt*9));if(hit>3){shake=Math.min(1,hit*.05);Son.clank(.6)}if(Math.random()<.5)puff(me.x+c.l.x*sd*1.1,me.y+.4,me.z+c.l.z*sd*1.1,0)}}
     // pointe des bifurcations : l'avant, le milieu et l'arrière de la voiture sont repoussés par les obstacles
@@ -72,6 +80,7 @@ export async function createRace(R,{track:id,cfg,pilote='plage',level='normal',l
     if(boost>0)boost-=dt;else turbo=Math.min(1,turbo+dt*(.055+me.sk*.22));if(input.t&&turbo>=.33&&boost<=0&&go){boost=2.6*turbo;turbo=0;Son.spray();shake=.25}
     pose(me,dt,me.steer,-me.steer*clamp(av/45,0,1)*.045+(me.off?(Math.random()-.5)*.02*Math.min(1,av/20):0),br?.022:a>3?-.014:0);
     if(me.sk>.5||(me.off&&av>8)||(input.b&&av>18))for(const s of[-.9,.9])if(Math.random()<.6)puff(me.x-Math.sin(me.h)*1.4+Math.cos(me.h)*s,me.y+.15,me.z-Math.cos(me.h)*1.4-Math.sin(me.h)*s,me.off?1:0);
+    trace(go&&Math.abs(gli)>.22&&!me.off&&av>5);if(Math.abs(gli)>.3)for(const s of[-.9,.9]){const y=me.h+me.body.rotation.y;puff(me.x-Math.sin(y)*1.5+Math.cos(y)*s,me.y+.12,me.z-Math.cos(y)*1.5-Math.sin(y)*s,me.off?1:0)}
     progress(me)}
   function progress(c){const s=S[c.i].m;let d=s-(((c.dist%len)+len)%len);if(d>len/2)d-=len;if(d<-len/2)d+=len;c.dist+=d}
   const CH={facile:.18,normal:.3,difficile:.6}[level]??.3;
@@ -114,5 +123,5 @@ export async function createRace(R,{track:id,cfg,pilote='plage',level='normal',l
     prechauffer(){const L=[];K.figer();step1(.001);scene.traverse(o=>{L.push([o,o.visible,o.frustumCulled]);if(o.isMesh||o.isPoints||o.isSprite){o.frustumCulled=false;if(o.geometry?.attributes.position)o.visible=true}else o.visible=true});K.monde?.reflect?.(R,scene,cam);R.render(scene,cam);for(const[o,v,f]of L){o.visible=v;o.frustumCulled=f}},
     frame(dt){const d=Math.min(dt,.1),n=Math.max(1,Math.ceil(d*50-.25));for(let i=0;i<n;i++){dernier=i===n-1;step1(d/n)}if(!this.nodraw){if(K.monde?.reflect)K.monde.reflect(R,scene,cam);R.render(scene,cam)}},size(w,h){W=w;H=h;cam.aspect=w/h;pm.material.uniforms.h.value=K.meteo.un.h.value=h*R.getPixelRatio()*.9;if(K.monde?.px)K.monde.px.value=h*R.getPixelRatio()*.83},
     vue(p,l,f=60){K.monde?.tick(.001,{x:p[0],y:p[1],z:p[2]},me);K.meteo.tick(.001,{x:p[0],y:p[1],z:p[2]},false);cam.position.set(...p);cam.fov=f;cam.updateProjectionMatrix();cam.lookAt(...l);K.sky.position.copy(cam.position);K.monde?.reflect?.(R,scene,cam);R.render(scene,cam)},
-    test(o){Object.assign(this.input,o)},debug:()=>({phase,time,me:{d:me.dist,v:me.v,lat:me.lat,off:me.off},r:cars.slice(1).map(c=>[c.dist|0,c.v|0]),place:place(),best}),set auto(v){auto=v},
-    dispose(){Son.engineStop();Son.rainStop();Son.musicMode('garage');K.dispose();envRT?.dispose();pm.material.dispose();blobT.dispose();pg.dispose();for(const c of cars){c.g.traverse(o=>{if(o.material?.map===blobT){o.material.dispose();o.geometry.dispose()}});c.car.userData.propres.forEach(m=>m.dispose());c.m?.children.forEach(m=>m.geometry?.dispose());c.tag?.material.map.dispose();c.tag?.material.dispose()}}}}
+    test(o){Object.assign(this.input,o)},debug:()=>({phase,time,me:{d:me.dist,v:me.v,lat:me.lat,off:me.off},r:cars.slice(1).map(c=>[c.dist|0,c.v|0]),place:place(),best,grip:P.grip,gli,traces:ti}),set auto(v){auto=v},
+    dispose(){Son.engineStop();Son.rainStop();Son.musicMode('garage');K.dispose();envRT?.dispose();pm.material.dispose();blobT.dispose();pg.dispose();tg.dispose();tm.dispose();for(const c of cars){c.g.traverse(o=>{if(o.material?.map===blobT){o.material.dispose();o.geometry.dispose()}});c.car.userData.propres.forEach(m=>m.dispose());c.m?.children.forEach(m=>m.geometry?.dispose());c.tag?.material.map.dispose();c.tag?.material.dispose()}}}}
