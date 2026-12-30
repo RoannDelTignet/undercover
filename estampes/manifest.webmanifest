@@ -2,7 +2,7 @@
  "name": "Estampes",
  "short_name": "Estampes",
  "lang": "fr",
- "id": "./",
+ "id": "/undercover/estampes/",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
