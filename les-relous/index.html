@@ -11,7 +11,7 @@
 <div id="scene">
 <canvas id="jeu"></canvas>
 <div id="menu" class="defile">
-  <div class="titre"><h1>Les<br>Relous</h1><p>Quatre animaux, huit armes, un seul debout à la fin.</p><button id="jouer" class="gros">Jouer</button><div class="rang"><button id="bmus" class="petitb"></button><button id="bson" class="petitb"></button></div></div>
+  <div class="titre"><h1>Les<br>Relous</h1><p>Quatre tagueurs, un seul debout à la fin.</p><button id="jouer" class="gros">Jouer</button><button id="boptions" class="gros second">Options</button></div>
   <div class="choixs"><div id="persos"></div><div id="cartes"></div><div class="bas"><p id="regle"></p><div id="niveaux" role="group" aria-label="Niveau de l'ordinateur"></div></div></div>
 </div>
 <div id="hud" hidden>
@@ -19,13 +19,15 @@
   <div id="annonce" role="status"></div><div id="aide" hidden>Pose le doigt n'importe où, tire en arrière comme avec une fronde, puis lâche.</div><div id="info"></div>
   <button id="gauche" class="dir" aria-label="Aller à gauche"><svg viewBox="0 0 24 24"><path d="M16 3v18L4 12z"/></svg></button>
   <button id="droite" class="dir" aria-label="Aller à droite"><svg viewBox="0 0 24 24"><path d="M8 3v18l12-9z"/></svg></button>
-  <div id="armes"></div>
+  <div id="armes" class="defile"></div>
   <button id="saut" class="dir" aria-label="Sauter"><svg viewBox="0 0 24 24"><path d="M12 3 3 13h5v8h8v-8h5z"/></svg></button>
 </div>
+<div id="options" hidden><div class="tete"><h2>Options</h2><div class="rang" id="presets"></div><div class="rang"><button id="bmus" class="petitb"></button><button id="bson" class="petitb"></button></div></div>
+  <div id="arsenal" class="defile"></div><div class="pied"><p id="bilan" role="status"></p><button id="ofin" class="gros">C'est bon</button></div></div>
 <div id="passe" class="voile" hidden><div class="panneau"><canvas id="passeImg" width="240" height="240"></canvas><h2 id="passeNom"></h2><button id="pret" class="gros">Je suis prêt</button></div></div>
 <div id="pause" class="voile" hidden><div class="panneau"><h2>Pause</h2><button id="reprendre" class="gros">Reprendre</button><div class="rang"><button id="bmus2" class="petitb"></button><button id="bson2" class="petitb"></button><button id="quitter" class="petitb">Quitter la partie</button></div></div></div>
 <div id="fin" class="voile" hidden><div class="panneau"><canvas id="finImg" width="340" height="340"></canvas><h2 id="finNom"></h2><p id="finTxt"></p><ul id="finScores"></ul><div class="rang"><button id="encore" class="gros">Rejouer</button><button id="versmenu" class="petitb">Menu</button></div></div></div>
 </div>
-<script src="js/dessin.js"></script><script src="js/rebelles.js"></script><script src="js/villes.js"></script><script src="js/sons.js"></script><script src="js/jeu.js"></script>
+<script src="js/dessin.js"></script><script src="js/rebelles.js"></script><script src="js/armes.js"></script><script src="js/villes.js"></script><script src="js/sons.js"></script><script src="js/jeu.js"></script>
 <script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 </body></html>
