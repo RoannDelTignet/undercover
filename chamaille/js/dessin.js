@@ -8,76 +8,11 @@ function poly(c,p,fill,lw){c.beginPath();c.moveTo(p[0],p[1]);for(let i=2;i<p.len
 function chemin(c,d,fill,lw){const p=new Path2D(d);c.fillStyle=fill;c.fill(p);if(lw!==0){c.strokeStyle=INK;c.lineWidth=lw||2.6;c.lineJoin=c.lineCap='round';c.stroke(p)}}
 
 const ANIMAUX={
-  renard:{nom:'Roxane',espece:'La renarde',don:'Double saut',couleur:'#ff7a2f',fonce:'#c94d12'},
-  grenouille:{nom:'Gaston',espece:'Le crapaud',don:'Saute très haut',couleur:'#6cc832',fonce:'#3d8a1c'},
-  herisson:{nom:'Picot',espece:'Le hérisson',don:'Encaisse mieux les coups',couleur:'#b9784a',fonce:'#6b3f2a'},
-  raton:{nom:'Filou',espece:'Le raton laveur',don:'Plus de munitions',couleur:'#9aa3b8',fonce:'#5b6279'}
+  renard:{nom:'Rox',don:'Double saut',couleur:'#38e0c8'},
+  grenouille:{nom:'Gaz',don:'Saute très haut',couleur:'#f0b429'},
+  herisson:{nom:'Pik',don:'Encaisse mieux les coups',couleur:'#ff4058'},
+  raton:{nom:'Zef',don:'Plus de munitions',couleur:'#9a6bff'}
 };
-
-// e : {t, dir, visee, marche, air, mal, joie, arme}
-function dessineAnimal(c,k,e={}){
-  const t=e.t||0, pas=e.marche?Math.sin(t*14):0, resp=Math.sin(t*3)*.8, A=ANIMAUX[k];
-  c.save(); c.scale(e.dir||1,1); c.translate(0,resp*.3);
-  // queue
-  if(k==='renard'){c.save();c.translate(-11,13);c.rotate(Math.sin(t*2.6)*.14+(e.air?-.5:0));
-    chemin(c,'M0 4C-12 12-34 8-36-12C-37-22-30-28-26-30C-26-20-20-16-12-14C-2-12 4-6 0 4Z','#ff7a2f');
-    chemin(c,'M-36-12C-37-22-30-28-26-30C-26-24-24-20-20-17C-24-16-26-12-27-9C-30-12-33-13-36-12Z','#fff4e2',2);c.restore()}
-  if(k==='raton'){c.save();c.translate(-10,14);c.rotate(Math.sin(t*2.6)*.12+(e.air?-.5:0));
-    const q='M0 4C-14 10-32 4-33-12C-34-22-24-24-20-16C-17-9-8-10-2-7Z';chemin(c,q,'#aeb6c9');c.save();c.clip(new Path2D(q));
-    c.strokeStyle='#4a4f63';c.lineWidth=6;for(const[a,b,d,f]of[[-10,-14,-9,12],[-20,-9,-22,10],[-18,-18,-36,-6]]){c.beginPath();c.moveTo(a,b);c.lineTo(d,f);c.stroke()}c.restore();c.strokeStyle=INK;c.lineWidth=2.6;c.stroke(new Path2D(q));c.restore()}
-  // pieds
-  const pied={renard:'#4a2a2c',grenouille:'#4fa524',herisson:'#e9b98c',raton:'#4a4f63'}[k];
-  const l=k==='grenouille'?10:7.5;
-  ov(c,-8-pas*5,22-Math.max(0,pas)*4,l,4.5,pied); ov(c,8+pas*5,22-Math.max(0,-pas)*4,l,4.5,pied);
-  // piquants du hérisson
-  if(k==='herisson'){c.beginPath();const n=15;for(let i=0;i<=n;i++){const a=.62*Math.PI+i/n*1.12*Math.PI,r1=31+(i%2)*3+Math.sin(t*3+i)*.6,r0=21;const m=a+.56*Math.PI/n;
-      c.lineTo(Math.cos(a)*r0,-6+Math.sin(a)*r0*1.12);c.lineTo(Math.cos(m)*r1,-6+Math.sin(m)*r1*1.12)}c.closePath();forme(c,'#7a4a32');
-    c.save();c.clip();c.strokeStyle='#a56a48';c.lineWidth=2;for(let i=0;i<12;i++){const a=.68*Math.PI+i/12*1.0*Math.PI;c.beginPath();c.moveTo(Math.cos(a)*22,-6+Math.sin(a)*24);c.lineTo(Math.cos(a)*28,-6+Math.sin(a)*31);c.stroke()}c.restore()}
-  // corps
-  const corps={renard:'#ff7a2f',grenouille:'#6cc832',herisson:'#efc397',raton:'#9aa3b8'}[k];
-  ov(c,0,10,14.5,13.5,corps); ov(c,3,13,8.5,8.5,{renard:'#fff4e2',grenouille:'#e6f5a8',herisson:'#fbe3c4',raton:'#dfe4ef'}[k],0);
-  // oreilles
-  const f=Math.sin(t*3)*.05;
-  if(k==='renard')for(const s of[-1,1]){c.save();c.translate(s*13,-28);c.rotate(s*(.2+f));poly(c,[-8,6,s*3,-19,9,6],'#ff7a2f');poly(c,[-3.5,4,s*2,-10,5,4],'#5a2c33',0);c.restore()}
-  if(k==='raton')for(const s of[-1,1]){ov(c,s*16,-31,7.5,8,'#7c849b');ov(c,s*16,-30,3.8,4.5,'#f3c9cf',0)}
-  if(k==='herisson')for(const s of[-1,1]){ov(c,4+s*14,-25,5,5.5,'#efc397');ov(c,4+s*14,-24.5,2.4,3,'#d98c78',0)}
-  // tête
-  if(k==='renard'){chemin(c,'M0-38C14-38 23-29 25-17C26-10 18-1 0 3C-18-1-26-10-25-17C-23-29-14-38 0-38Z','#ff7a2f');
-    chemin(c,'M2-13C8-20 20-18 24.5-13C24-7 15-1 1 2C-14-1-22-7-23-13C-18-18-6-20 2-13Z','#fff4e2',0);}
-  if(k==='grenouille'){for(const s of[-1,1])ov(c,3+s*12,-31,10,10,'#6cc832');ov(c,0,-16,26,18.5,'#6cc832');ov(c,2,-7,20,8.5,'#e6f5a8',0);
-    c.fillStyle='#57ab26';for(const[x,y,r]of[[-17,-22,2.6],[-20,-15,1.8],[-12,-25,1.6]]){c.beginPath();c.arc(x,y,r,0,TAU);c.fill()}}
-  if(k==='herisson'){ov(c,4,-14,21,18.5,'#efc397');ov(c,13,-8,12,9,'#fbe3c4',0)}
-  if(k==='raton'){chemin(c,'M0-36C15-36 24-27 25-16C25-7 14 2 0 2C-14 2-25-7-25-16C-24-27-15-36 0-36Z','#9aa3b8');
-    ov(c,4,-6,13,8,'#f4f6fb',0);chemin(c,'M-24-19C-18-26-8-23-2-17C2-14 6-14 9-17C14-23 21-25 24-19C25-12 18-8 13-10C8-12 6-12 3-11C-3-9-20-5-24-19Z','#3f4358',0);
-    c.strokeStyle='#f4f6fb';c.lineWidth=3;c.beginPath();c.moveTo(-19,-26);c.quadraticCurveTo(-11,-29,-4,-24);c.moveTo(9,-24);c.quadraticCurveTo(15,-29,20,-25);c.stroke()}
-  // reflet
-  c.save();c.globalAlpha=.28;ov(c,-9,-30,7,3.4,'#fff',0,-.45);c.restore();
-  // yeux
-  const clign=(t*.7+k.length)%3.1<.1, oy=k==='grenouille'?-31:-17, ex=k==='grenouille'?[-9,15]:k==='herisson'?[-3,13]:[-8,13], R=k==='grenouille'?6.6:5.6;
-  const vx=e.visee!=null?Math.cos(e.visee)*2.2:1.4, vy=e.visee!=null?Math.sin(e.visee)*2.2:Math.sin(t*.9)*.8;
-  for(const x of ex){
-    if(e.mal){c.strokeStyle=INK;c.lineWidth=3;c.beginPath();c.moveTo(x-4,oy-4);c.lineTo(x+4,oy+4);c.moveTo(x+4,oy-4);c.lineTo(x-4,oy+4);c.stroke()}
-    else if(e.joie||clign){c.strokeStyle=k==='raton'?'#fff':INK;c.lineWidth=3;c.beginPath();if(e.joie)c.arc(x,oy+3,5,Math.PI*1.1,Math.PI*1.9);else{c.moveTo(x-5,oy);c.lineTo(x+5,oy)}c.stroke()}
-    else{ov(c,x,oy,R,R*1.14,'#fff',2);c.fillStyle='#22152b';c.beginPath();c.arc(x+vx,oy+vy,R*.62,0,TAU);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(x+vx+1.3,oy+vy-1.6,1.4,0,TAU);c.fill()}
-  }
-  if(!e.mal&&!e.joie&&e.visee!=null){c.strokeStyle=INK;c.lineWidth=2.8;c.beginPath();c.moveTo(ex[0]-6,oy-11);c.lineTo(ex[0]+4,oy-8);c.moveTo(ex[1]+6,oy-11);c.lineTo(ex[1]-4,oy-8);c.stroke()}
-  // nez et bouche
-  c.strokeStyle=INK;c.lineWidth=2.2;
-  if(k==='grenouille'){c.beginPath();if(e.mal)c.arc(3,1,8,Math.PI*1.15,Math.PI*1.85);else{c.moveTo(-14,-11);c.quadraticCurveTo(4,e.joie?6:-1,20,-11)}c.stroke();c.fillStyle='#3d8a1c';c.fillRect(1,-19,1.8,1.8);c.fillRect(6,-19,1.8,1.8)}
-  else{const nx=k==='herisson'?16:3, ny=k==='herisson'?-9:-9;ov(c,nx,ny,k==='herisson'?4.6:4,3.4,'#2c1b33',0);c.fillStyle='#ffffff99';c.fillRect(nx-2,ny-2,2,1.4);
-    c.beginPath();if(e.mal)c.arc(nx,2,4,Math.PI*1.1,Math.PI*1.9);else if(e.joie){c.arc(nx-1,-5,5,.1,Math.PI-.1);c.closePath();c.fillStyle='#d8434e';c.fill()}else{c.moveTo(nx-6,-4.5);c.quadraticCurveTo(nx-2,-1,nx,-5);c.quadraticCurveTo(nx+2,-1,nx+5,-5)}c.stroke()}
-  c.save();c.globalAlpha=.45;for(const x of[ex[0]-6,ex[1]+5])ov(c,x,-8,3.8,2.4,'#ff6b6b',0);c.restore();
-  // accessoires
-  if(k==='renard'){chemin(c,'M-15 0C-6 6 8 6 16 0L17 6C8 12-6 12-15 6Z','#17a3a6');c.save();c.translate(-13,4);c.rotate(.3+Math.sin(t*5)*.15);poly(c,[0,-3,-15,-2,-12,3,-16,7,0,4],'#17a3a6');c.restore()}
-  if(k==='grenouille')chemin(c,'M-13 1C-4 6 8 6 14 1L9 9L2 6L-2 12Z','#ffc53a');
-  if(k==='herisson'){chemin(c,'M-15-27C-4-33 14-33 23-25L24-20C13-27-4-27-16-21Z','#e83a4f');c.save();c.translate(-15,-24);c.rotate(-.1+Math.sin(t*5)*.2);poly(c,[0,-3,-14,-6,-11,-1,-15,4,0,3],'#e83a4f');c.restore()}
-  if(k==='raton'){chemin(c,'M-17-32C-17-48 17-48 18-32C8-36-8-36-17-32Z','#8a4bd6');chemin(c,'M-19-29C-10-35 10-35 20-29L20-34C10-40-10-40-19-34Z','#b67cf2');ov(c,0,-46,4.5,4.5,'#ffd34d')}
-  // lanceur
-  if(e.visee!=null&&e.arme){c.save();c.translate(4,8);c.rotate(e.visee);
-    c.beginPath();c.roundRect(-10,-7,30,13,5);forme(c,'#4d5a8a');c.fillStyle='#8592c9';c.fillRect(-6,-5,20,3);c.beginPath();c.roundRect(16,-9,8,17,3);forme(c,'#ffc53a');
-    ov(c,2,6,4.5,4,pied===INK?'#fff':corps);c.restore()}
-  c.restore();
-}
 
 const ARMES={
   roquette:{nom:'Roquette',txt:'Explose au premier choc',mun:Infinity,R:74,deg:110},

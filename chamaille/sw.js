@@ -1,6 +1,6 @@
 // Garde le jeu sur l'appareil. Chaque fichier est rangé avec son empreinte : une mise à jour ne télécharge
 // que ce qui a changé, et ne prend effet qu'au prochain lancement (jamais au milieu d'une partie).
-const C = 'chamaille', H = {"icone-180.png":"52fb618e2537846e","icone-192.png":"57da82971968b441","icone-512.png":"88098061a99b1a44","index.html":"af25ba27ea12d1c4","js/dessin.js":"84ded69f49259fe8","js/jeu.js":"7145614601b92521","js/sons.js":"dfa9e6c5462b4a3a","licences/ofl-lilita-one.txt":"255d5debbb80eb2e","licences/ofl-nunito.txt":"580df76c95a1ec5a","manifest.webmanifest":"39c449f56fb84136","style.css":"edfd07a7d3142327","texte.woff2":"3393d4ba18b988c6","titre.woff2":"250ffbe676bc8cf5"};
+const C = 'chamaille', H = {"icone-180.png":"bb9885bedbe0e7a2","icone-192.png":"301fa9d5c726aa45","icone-512.png":"2db8e64a37d9f0af","index.html":"1d23b5381dd813ae","js/dessin.js":"b37b09cb4d2004a8","js/jeu.js":"6a9085d99230a3ae","js/rebelles.js":"41ec4fefdee068e9","js/sons.js":"dfa9e6c5462b4a3a","licences/ofl-lilita-one.txt":"255d5debbb80eb2e","licences/ofl-nunito.txt":"580df76c95a1ec5a","manifest.webmanifest":"39c449f56fb84136","style.css":"42402bbbe692b24f","texte.woff2":"3393d4ba18b988c6","titre.woff2":"250ffbe676bc8cf5"};
 const cle = f => new URL(f + '?v=' + H[f], registration.scope).href;
 const empreinte = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
 async function ranger(c, f) {

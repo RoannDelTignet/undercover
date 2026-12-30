@@ -67,7 +67,7 @@ h1,h2{font:400 52px/.95 Titre,sans-serif;margin:0;color:var(--or);-webkit-text-s
 #fin .panneau{grid-template-columns:auto auto;column-gap:26px;justify-items:start;text-align:left;align-items:center}#fin canvas{width:170px;height:170px;grid-row:span 4}
 /* téléphone couché */
 .petit #menu{padding:8px 16px;gap:16px;grid-template-columns:200px minmax(0,1fr)}.petit .titre{gap:9px}.petit .titre h1{font-size:44px}.petit .titre p{font-size:14px}.petit .titre .petitb{padding:4px 9px;font-size:13px}
-.petit .choixs{gap:9px}.petit #persos button{padding-bottom:30px;border-width:3px;border-radius:17px}.petit #persos canvas{width:68px;margin-top:-4px}.petit #persos b{font-size:17px}.petit #persos em{height:27px;line-height:24px;border-radius:0 0 13px 13px}
+.petit .choixs{gap:9px}.petit #persos button{padding-bottom:30px;border-width:3px;border-radius:17px}.petit #persos canvas{width:74px;margin:-7px 0 2px}.petit #persos b{font-size:17px}.petit #persos em{height:27px;line-height:24px;border-radius:0 0 13px 13px}
 .petit #cartes canvas{height:58px;object-fit:cover}.petit #cartes button{border-width:3px}.petit #cartes b{font-size:13px;padding:3px}.petit .bas{flex-wrap:nowrap}.petit #niveaux{flex:none}.petit #regle{font-size:13px}
 .petit #armes{bottom:5px;gap:4px;padding:4px}.petit #armes button{width:46px;height:46px}.petit .fiche{width:112px;height:38px}.petit .fiche b{font-size:13px}.petit .dir{bottom:7px;width:62px;height:56px}.petit #droite{left:82px}.petit #saut{width:72px}.petit #info{bottom:62px;font-size:14px}.petit #annonce{font-size:36px}
 .petit .panneau{padding:12px 24px 16px;gap:8px}.petit .panneau h2{font-size:32px}.petit .panneau canvas{width:84px;height:84px}.petit #fin canvas{width:130px;height:130px}
