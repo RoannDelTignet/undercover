@@ -17,7 +17,7 @@ h1,h2{font:400 52px/.95 Titre,sans-serif;margin:0;color:var(--or);-webkit-text-s
 /* menu */
 #menu{position:absolute;inset:0;display:grid;grid-template-columns:minmax(230px,30%) minmax(0,1fr);gap:26px;padding:22px max(26px,4vw);align-items:center;max-width:1240px;margin:auto}
 .titre{display:grid;gap:16px;justify-items:start}
-.titre h1{font-size:clamp(44px,5.9vw,78px);transform:rotate(-4deg);transform-origin:0 50%;margin-left:6px}
+.titre h1{font-size:clamp(56px,8.4vw,112px);transform:rotate(-4deg);transform-origin:0 50%;margin-left:6px}
 .titre p{margin:0;color:#fff;font-size:17px;text-shadow:0 2px 0 var(--ink),0 0 12px #2c1b33cc;max-width:24ch}
 .rang{display:flex;gap:8px;flex-wrap:wrap}
 .choixs{display:grid;gap:14px}
@@ -28,7 +28,7 @@ h1,h2{font:400 52px/.95 Titre,sans-serif;margin:0;color:var(--or);-webkit-text-s
 #persos em{position:absolute;inset:auto 0 0;height:32px;line-height:30px;border-radius:0 0 17px 17px;font-style:normal;background:#cbbfd1;border-top:3px solid var(--ink)}
 #persos [data-m="1"] em{background:var(--or)}#persos [data-m="2"] em{background:#7fd6f5}
 #persos [data-m="0"]{background:#d9cfe0}#persos [data-m="0"] canvas{filter:grayscale(1) opacity(.45)}
-#cartes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#cartes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
 #cartes button{padding:0;border:4px solid var(--ink);border-radius:18px;overflow:hidden;background:var(--creme);box-shadow:0 5px 0 var(--ink);display:grid}
 #cartes canvas{width:100%;display:block}#cartes b{padding:5px 4px 6px;font-size:14px;line-height:1.1}
 #cartes .choix{outline:5px solid var(--or)}#cartes .choix b,#niveaux .choix{background:var(--or)}
@@ -66,7 +66,7 @@ h1,h2{font:400 52px/.95 Titre,sans-serif;margin:0;color:var(--or);-webkit-text-s
 .panneau canvas{width:120px;height:120px}
 #fin .panneau{grid-template-columns:auto auto;column-gap:26px;justify-items:start;text-align:left;align-items:center}#fin canvas{width:170px;height:170px;grid-row:span 4}
 /* téléphone couché */
-.petit #menu{padding:8px 16px;gap:16px;grid-template-columns:200px minmax(0,1fr)}.petit .titre{gap:9px}.petit .titre h1{font-size:44px}.petit .titre p{font-size:14px}.petit .titre .petitb{padding:4px 9px;font-size:13px}
+.petit #menu{padding:8px 16px;gap:16px;grid-template-columns:200px minmax(0,1fr)}.petit .titre{gap:9px}.petit .titre h1{font-size:54px;line-height:.86}.petit .titre p{font-size:14px}.petit .titre .petitb{padding:4px 9px;font-size:13px}
 .petit .choixs{gap:9px}.petit #persos button{padding-bottom:30px;border-width:3px;border-radius:17px}.petit #persos canvas{width:74px;margin:-7px 0 2px}.petit #persos b{font-size:17px}.petit #persos em{height:27px;line-height:24px;border-radius:0 0 13px 13px}
 .petit #cartes canvas{height:58px;object-fit:cover}.petit #cartes button{border-width:3px}.petit #cartes b{font-size:13px;padding:3px}.petit .bas{flex-wrap:nowrap}.petit #niveaux{flex:none}.petit #regle{font-size:13px}
 .petit #armes{bottom:5px;gap:4px;padding:4px}.petit #armes button{width:46px;height:46px}.petit .fiche{width:112px;height:38px}.petit .fiche b{font-size:13px}.petit .dir{bottom:7px;width:62px;height:56px}.petit #droite{left:82px}.petit #saut{width:72px}.petit #info{bottom:62px;font-size:14px}.petit #annonce{font-size:36px}

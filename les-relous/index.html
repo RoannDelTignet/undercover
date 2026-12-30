@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Les Relous</title>
+<meta name="description" content="Quatre animaux, huit armes, un seul debout à la fin. Seul contre l'ordinateur ou entre amis sur le même appareil.">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Les Relous">
+<meta name="theme-color" content="#34205c">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="style.css"></head><body>
+<div id="scene">
+<canvas id="jeu"></canvas>
+<div id="menu" class="defile">
+  <div class="titre"><h1>Les<br>Relous</h1><p>Quatre animaux, huit armes, un seul debout à la fin.</p><button id="jouer" class="gros">Jouer</button><div class="rang"><button id="bmus" class="petitb"></button><button id="bson" class="petitb"></button></div></div>
+  <div class="choixs"><div id="persos"></div><div id="cartes"></div><div class="bas"><p id="regle"></p><div id="niveaux" role="group" aria-label="Niveau de l'ordinateur"></div></div></div>
+</div>
+<div id="hud" hidden>
+  <div id="fiches"></div><div id="chrono"></div><button id="bpause" aria-label="Pause"></button>
+  <div id="annonce" role="status"></div><div id="aide" hidden>Pose le doigt n'importe où, tire en arrière comme avec une fronde, puis lâche.</div><div id="info"></div>
+  <button id="gauche" class="dir" aria-label="Aller à gauche"><svg viewBox="0 0 24 24"><path d="M16 3v18L4 12z"/></svg></button>
+  <button id="droite" class="dir" aria-label="Aller à droite"><svg viewBox="0 0 24 24"><path d="M8 3v18l12-9z"/></svg></button>
+  <div id="armes"></div>
+  <button id="saut" class="dir" aria-label="Sauter"><svg viewBox="0 0 24 24"><path d="M12 3 3 13h5v8h8v-8h5z"/></svg></button>
+</div>
+<div id="passe" class="voile" hidden><div class="panneau"><canvas id="passeImg" width="240" height="240"></canvas><h2 id="passeNom"></h2><button id="pret" class="gros">Je suis prêt</button></div></div>
+<div id="pause" class="voile" hidden><div class="panneau"><h2>Pause</h2><button id="reprendre" class="gros">Reprendre</button><div class="rang"><button id="bmus2" class="petitb"></button><button id="bson2" class="petitb"></button><button id="quitter" class="petitb">Quitter la partie</button></div></div></div>
+<div id="fin" class="voile" hidden><div class="panneau"><canvas id="finImg" width="340" height="340"></canvas><h2 id="finNom"></h2><p id="finTxt"></p><ul id="finScores"></ul><div class="rang"><button id="encore" class="gros">Rejouer</button><button id="versmenu" class="petitb">Menu</button></div></div></div>
+</div>
+<script src="js/dessin.js"></script><script src="js/rebelles.js"></script><script src="js/sons.js"></script><script src="js/jeu.js"></script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
+</body></html>

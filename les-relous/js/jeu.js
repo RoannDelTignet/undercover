@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i), scene=$('scene'), cv=$('jeu'), cx=cv.getC
 let G=null, T=null, id='iles', t=0, vue={x0:0,y0:0,x1:W,y1:H,s:1}, SW=0,SH=0,DPR=1,tourne=false,fond=null, pause=false, demo=null;
 const defaut={modes:{renard:1,grenouille:2,herisson:2,raton:0},carte:'iles',niveau:1,son:true,mus:true,vic:{},aide:0};
 let R=defaut;try{R=Object.assign({},defaut,JSON.parse(localStorage.getItem('chamaille')||'{}'))}catch{}
-if(!CARTES[R.carte])R.carte='iles';
+if(!CARTES[R.carte])R.carte=Object.keys(CARTES)[0];
 const garde=()=>{try{localStorage.setItem('chamaille',JSON.stringify(R))}catch{}};
 Sons.on=R.son;Sons.mus=R.mus;
 
@@ -237,9 +237,9 @@ let visee=null;
 const monTour=()=>G&&G.phase==='tour'&&G.p[G.tour].mode===1&&!pause&&!G.b.length;
 const peutMarcher=()=>G&&!pause&&G.p[G.tour]&&G.p[G.tour].mode===1&&(G.phase==='tour'||G.phase==='vol'&&G.reste>0);
 function tirAnnule(){visee=null}
-cv.addEventListener('pointerdown',e=>{Sons.init();if(!monTour()||visee)return;const[x,y]=enMonde(e);visee={id:e.pointerId,x,y,cx:x,cy:y,pui:0,ang:0};try{cv.setPointerCapture(e.pointerId)}catch{}});
+cv.addEventListener('pointerdown',e=>{Sons.init();if(!monTour()||visee)return;const[x,y]=enMonde(e);visee={id:e.pointerId,x,y,cx:x,cy:y,pui:0,ang:0};$('aide').hidden=true;try{cv.setPointerCapture(e.pointerId)}catch{}});
 cv.addEventListener('pointermove',e=>{if(!visee||e.pointerId!==visee.id)return;const[x,y]=enMonde(e);visee.cx=x;visee.cy=y;const dx=visee.x-x,dy=visee.y-y;visee.pui=Math.min(1,Math.hypot(dx,dy)/Math.min(150,SH*.36));visee.ang=Math.atan2(dy,dx);if(visee.pui>.12){const p=G.p[G.tour];p.visee=visee.ang;p.sens=dx<0?-1:1}});
-const lache=(e,ok)=>{if(!visee||e.pointerId!==visee.id)return;const v=visee;visee=null;if(ok&&v.pui>.12&&monTour())tire(G.p[G.tour],G.arme,v.ang,v.pui);else if(G.p[G.tour])G.p[G.tour].visee=null};
+const lache=(e,ok)=>{if(!visee||e.pointerId!==visee.id)return;const v=visee;visee=null;if(ok&&v.pui>.12&&monTour())tire(G.p[G.tour],G.arme,v.ang,v.pui);else if(G.p[G.tour]){G.p[G.tour].visee=null;majUI()}};
 cv.addEventListener('pointerup',e=>lache(e,true));cv.addEventListener('pointercancel',e=>lache(e,false));
 const pousse=d=>{if(!G||!G.p[G.tour])return;const p=G.p[G.tour];if(d===0){if(p.mode===1)p.pousse=0;return}if(peutMarcher()){p.pousse=d;p.sens=d;p.visee=null}};
 for(const[b,d]of[['gauche',-1],['droite',1]]){const e=$(b);e.addEventListener('pointerdown',v=>{v.preventDefault();Sons.init();try{e.setPointerCapture(v.pointerId)}catch{}pousse(d)});for(const n of['pointerup','pointercancel','lostpointercapture'])e.addEventListener(n,()=>pousse(0))}
