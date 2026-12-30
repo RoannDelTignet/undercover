@@ -2,7 +2,7 @@
  "name": "Mahjong Lotus",
  "short_name": "Mahjong Lotus",
  "lang": "fr",
- "id": "./",
+ "id": "/undercover/mahjong/",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

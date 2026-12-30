@@ -2,7 +2,7 @@
  "name": "Mystère's Cars",
  "short_name": "Mystère's Cars",
  "lang": "fr",
- "id": "./",
+ "id": "/undercover/mysteres-cars/",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
