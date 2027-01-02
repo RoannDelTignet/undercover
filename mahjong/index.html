@@ -621,19 +621,31 @@ const auto=()=>{clearTimeout(autoT);if(!autoOn()||G.r.length>3)return;let w=calm
  autoT=setTimeout(()=>{if(scr!='game'||!G||!autoOn())return;if(D.open)return auto();const fr=frees(),F1=i=>G.t[i][3],on=tiles().filter(i=>G.t[i][4]==1);let a=G.r[0],b;if(a!=null)b=fr.find(j=>F1(j)==F1(a))??on.find(j=>F1(j)==F1(a));else{const P=s=>{for(const i of s){const j=s.find(j=>j!=i&&F1(j)==F1(i));if(j!=null)return[i,j]}};[a,b]=P(fr)||P(on)}pull(a,b)},w)};
 const clearHint=()=>{clearTimeout(hintT);document.querySelectorAll('.hand').forEach(e=>e.remove());document.querySelectorAll('.t.h').forEach(e=>e.classList.remove('h'))};
 const live=a=>a.filter(j=>G.t[j][4]==1),digs=i=>(tenue(G.t[i],shutd(G.t))?4:0)+live(RL[i]).length+Math.min(live(RL[i].l).length,live(RL[i].r).length);
-// Remonte d'une tuile bloquée jusqu'à une tuile jouable qui aide à la dégager.
-const opener=(i,seen=new Set)=>{if(freeIn(RL,G.t,i))return i;if(seen.has(i))return;seen.add(i);const u=live(RL[i]),n=tenue(G.t[i],shutd(G.t))?tiles().filter(j=>G.t[j][4]==1&&G.t[j][3]==CLE):u.length?u:[live(RL[i].l),live(RL[i].r)].sort((a,b)=>a.length-b.length).flat();for(const j of n){const k=opener(j,seen);if(k!=null)return k}};
 // Sans toucher à rien pendant 12 secondes, une paire jouable se montre d'elle-même, sans dépenser d'indice.
 let idleT;const idle=()=>{clearTimeout(idleT);idleT=setTimeout(()=>{if(S.o.aide&&scr=='game'&&G&&left(G)&&!D.open&&!document.hidden&&!autoOn()&&!document.querySelector('.t.h'))hint(1)},12000)};
-// Plateau tournant : j sera-t-elle encore jouable une fois i prise ?
-const apres=(i,j)=>{const o=G.tr.o;G.t[i][4]=2;place(G,o+1);const ok=freeIn(rel(G),G.t,j);G.t[i][4]=1;place(G,o);return ok};
-const hint=libre=>{clearHint();if(G.r.length>3)return libre?0:check();if(libre!==1&&!use('h'))return;let main=null,rien=0;const fr=frees(),F1=i=>G.t[i][3];let h=[fr.find(i=>G.r.some(j=>F1(j)==F1(i)))];
- if(h[0]==null&&G.r.length<3){const ps=fr.flatMap(i=>fr.filter(j=>j!=i&&F1(j)==F1(i)).map(j=>[i,j]));h=G.tr&&ps.find(([i,j])=>apres(i,j))||ps[0]||[]}
- // Sinon, montrer une tuile à enlever pour dégager la paire la plus proche
- if(h[0]==null&&libre===1)return;if(h[0]==null){const want=[...G.r,...(G.r.length<3?fr:[])];let best=99;for(const w of want)for(const i of tiles())if(i!=w&&G.t[i][4]==1&&F1(i)==F1(w)&&digs(i)<best){best=digs(i);main=fr.includes(w)?w:opener(i);h=[w,i]}rien=G.r.length+best>3||main==null}
- if(libre!==1){beep(660,0,.3,.08);sync();save()}
- h.filter(i=>i!=null).forEach(i=>(el(i)||slot(i))?.classList.add('h'));el(main??h.find(i=>i!=null&&el(i)))?.insertAdjacentHTML('beforeend',HAND);
- if(rien){say('Situation serrée : essayez une autre aide, elles brillent',5000);if(has('x'))$('mix').classList.add('glow');if(G.h.length&&has('u'))$('undo').classList.add('glow')}
+// Indices : on cherche une suite de coups qui vide le plateau depuis la position actuelle, et on en montre le premier.
+// Chaque essai joue une partie dans la tête : finir une paire d'abord, sinon une paire prête, sinon la tuile qui dégage le plus.
+let PLAN=null;
+const chemin=(ms,plan)=>{const t=G.t,n=t.length,tr=G.tr,o0=tr?.o,cy=tr?tr.p.length:1,rels=[],tour=k=>rels[k%=cy]??=(tr&&place(G,k),rel(G)),ids={},fa=t.map(a=>ids[a[3]]??=Object.keys(ids).length),cl=t.map(a=>+(a[3]==CLE)),cr=tr?new Set(tr.a):null,st0=t.map(a=>a[4]),K0=shutd(t),fin=performance.now()+ms;tour(tr?o0:0);let best=null;
+ const on=(st,a)=>{for(const j of a)if(st[j]==1)return true;return false},libre=(st,rl,K,i)=>st[i]==1&&!tenue(t[i],K)&&!on(st,rl[i])&&!(on(st,rl[i].l)&&on(st,rl[i].r));
+ for(let q=0;q<1||!best&&performance.now()<fin;q++){const st=st0.slice(),tir=new Map(),seq=[];let K=K0,o=tr?o0%cy:0,reste=0,cour=0;for(const i of G.r)tir.set(fa[i],i);for(let i=0;i<n;i++){if(st[i])reste++;if(st[i]==1&&cr?.has(i))cour++}
+  while(reste){const rl=tour(o);let i;if(plan){i=plan[seq.length];if(i==null||!libre(st,rl,K,i))break}else{const fr=[],vu={};let pr=[];i=-1;for(let j=0;j<n;j++)if(libre(st,rl,K,j)){if(tir.has(fa[j])){i=j;break}fr.push(j);if(vu[fa[j]]!=null)pr.push(j,vu[fa[j]]);else vu[fa[j]]=j}
+    if(i<0){if(!fr.length||tir.size>2)break;const c=tir.size<3&&pr.length&&Math.random()<.9?pr:fr;if(c.length>2&&Math.random()<.6){let m=-1;for(let e=0;e<3;e++){const j=c[Math.random()*c.length|0];let v=Math.random();for(let x=0;x<n;x++)if(st[x]==1&&x!=j&&(rl[x].includes(j)||rl[x].l.includes(j)||rl[x].r.includes(j)))v+=tir.has(fa[x])?3:1;if(v>m){m=v;i=j}}}else i=c[Math.random()*c.length|0]}}
+   seq.push(i);if(cr?.has(i))cour--;const m=tir.get(fa[i]);if(m!=null){st[i]=st[m]=0;tir.delete(fa[i]);reste-=2;if(cl[i])K--}else{st[i]=2;tir.set(fa[i],i);if(tir.size>3)break}if(tr&&cour)o=(o+1)%cy}
+  if(!reste)best=seq;if(plan)break}
+ if(tr)place(G,o0);return best};
+// Garde la suite déjà trouvée tant qu'elle reste jouable : les indices s'enchaînent sans se contredire
+const suiteG=ms=>{if(PLAN?.g==G){const r=PLAN.s.filter(i=>G.t[i][4]==1),p=chemin(0,r);if(p)return PLAN.s=p}const p=chemin(ms);PLAN=p&&{g:G,s:p};return p};
+const hint=libre=>{clearHint();const auto=libre===1;if(G.r.length>3)return auto?0:check();if(!auto&&!has('h'))return;const F1=i=>G.t[i][3],fr=frees(),s=suiteG(auto?90:450);let i,j,perdu=!s;
+ if(s){[i]=s;j=G.r.find(k=>F1(k)==F1(i))??(s.length>1&&F1(s[1])==F1(i)?s[1]:null)}
+ // Aucune suite gagnante : montrer au mieux une paire prête, et conseiller une autre aide
+ else if(!auto){i=fr.find(a=>G.r.some(b=>F1(a)==F1(b)));if(i!=null)j=G.r.find(b=>F1(b)==F1(i))}
+ if(auto&&(i==null||j==null))return;
+ // L'indice n'est compté que s'il mène à la victoire
+ if(!auto){if(!perdu)use('h');beep(660,0,.3,.08);sync();save()}
+ [i,j].forEach(k=>{if(k!=null)(el(k)||slot(k))?.classList.add('h')});if(i!=null)el(i)?.insertAdjacentHTML('beforeend',HAND);
+ if(perdu){say('Pas de suite gagnante trouvée : '+(G.h.length&&has('u')?'revenez en arrière ou mélangez':'mélangez les tuiles')+'. Indice non compté',6000);if(has('x'))$('mix').classList.add('glow');if(G.h.length&&has('u'))$('undo').classList.add('glow')}
+ else if(!auto&&j==null)say(G.t[i][5]==1?'Retournez cette tuile, puis jouez-la : elle prépare la suite':'Pas de paire prête : jouez cette tuile, elle prépare la suite',5000);
  hintT=setTimeout(clearHint,7000)};
 const magnet=()=>{if(!has('m'))return;clearHint();const near=f=>tiles().filter(i=>G.t[i][4]==1&&G.t[i][3]==f).sort((a,b)=>digs(a)-digs(b));let a=G.r[0],b;if(a!=null)b=near(G.t[a][3])[0];else{const c=frees().map(i=>[i,near(G.t[i][3]).find(j=>j!=i)]).filter(p=>p[1]!=null).sort((p,q)=>digs(q[1])-digs(p[1]))[0];if(!c)return;[a,b]=c}
  use('m');pull(a,b)};
